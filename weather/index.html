@@ -261,14 +261,17 @@
             right: 0;
             bottom: 0;
             display: flex;
-            justify-content: center;
+            justify-content: flex-start;
             gap: 0.4rem;
+            overflow-x: auto;
+            scrollbar-width: none;
             padding: 0.55rem 0.5rem calc(0.55rem + env(safe-area-inset-bottom));
             background: rgba(4, 9, 18, 0.92);
             backdrop-filter: blur(12px);
             border-top: 1px solid rgba(255, 255, 255, 0.12);
             z-index: 110;
         }
+        .sitenav::-webkit-scrollbar { display: none; }
         .sitenav .navlink {
             text-decoration: none;
             padding: 0.5rem 0.85rem;
@@ -303,6 +306,7 @@
                 right: 4vw;
                 top: 5vh;
                 bottom: auto;
+                justify-content: center;
                 padding: 0;
                 background: none;
                 backdrop-filter: none;
@@ -2243,6 +2247,7 @@
         <a class="navlink" href="/">HOME</a>
         <a class="navlink" href="/screensaver">SCREENSAVER</a>
         <a class="navlink" href="/visuals">VISUALS</a>
+        <a class="navlink" href="/365">365</a>
         <a class="navlink" href="/weather">WEATHER</a>
         <a class="navlink" href="/directory">DIRECTORY</a>
     </nav>
