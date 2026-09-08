@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.api.radio-browser.info https://public.radio.co https://somafm.com https://kathy.torontocast.com:2005 https://radio.streemlion.com:4405 https://c22.radioboss.fm:18364 https://scream.behindthesch3m3s.com https://podradio.us https://c23.radioboss.fm https://r.bgp.rodeo https://cors.eu.org https://api.live365.com; media-src https:; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+    <meta name="referrer" content="no-referrer">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0a0b0b">
+    <meta name="description" content="Live Infowars network programming and alternative news.">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Alex Jones Network | RG Broadcast">
+    <meta property="og:description" content="Live Infowars network programming and alternative news.">
+    <meta property="og:url" content="https://doomswitch541-prog.github.io/music/broadcast/stations/official-alex-jones-network/">
+    <meta property="og:image" content="https://doomswitch541-prog.github.io/music/broadcast/share/official-alex-jones-network.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="RG Broadcast">
+    <title>Alex Jones Network | RG Broadcast</title>
+    <link rel="manifest" href="/music/broadcast/manifest.webmanifest?v=20260905-1">
+    <link rel="icon" type="image/png" sizes="192x192" href="/music/broadcast/icons/rg-broadcast-v2-192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/music/broadcast/icons/rg-broadcast-v2-180.png">
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/broadcast.css?v=20260908-1">
+    <link rel="stylesheet" href="/css/radio-surfaces.css">
+</head>
+<body class="broadcast-app">
+ <canvas id="broadcast-stars" aria-hidden="true"></canvas>
+ <header class="broadcast-head">
+  <a href="/music" class="back-link" aria-label="Back to Listen">RG<span aria-hidden="true"> / </span>Listen</a><h1>Broadcast</h1>
+  <div class="head-controls">
+   <button id="car-mode-shortcut" type="button" aria-label="Enter Car Mode" aria-pressed="false" title="Car Mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 10 2-5h10l2 5M4 10h16v8H4zM6 18v2m12-2v2M7 14h2m6 0h2"/></svg></button>
+   <button id="site-menu-toggle" type="button" aria-label="Site menu" aria-expanded="false" aria-controls="broadcast-site-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14M5 16h14"/></svg></button>
+  </div>
+  <nav id="broadcast-site-menu" class="broadcast-site-menu" aria-label="Site navigation" hidden inert><a href="/">Home</a><a href="/music">Listen</a></nav>
+ </header>
+ <p id="connection-status" class="connection-status" role="status" hidden>Offline · Live stations need a connection</p>
+ <section class="station-field" id="station-field" aria-label="Current radio transmission">
+  <article class="station-object" id="station-object">
+   <svg class="beacon" id="station-beacon" viewBox="0 0 200 200" aria-hidden="true">
+    <path class="beacon-frame" d="M32 62V32h30m76 0h30v30m0 76v30h-30m-76 0H32v-30"/>
+    <g class="beacon-orbits"><circle cx="100" cy="100" r="72"/><circle cx="100" cy="100" r="54"/></g>
+    <g class="beacon-stars"><circle r="2"/><circle r="2"/><circle r="2"/><circle r="2"/><circle r="2"/></g>
+    <g class="beacon-core"><path d="M100 85v30m-7 4h14M88 85a17 17 0 0 0 0 24m24-24a17 17 0 0 1 0 24M79 76a30 30 0 0 0 0 42m42-42a30 30 0 0 1 0 42"/><circle cx="100" cy="81" r="3"/></g>
+    <path class="beacon-bearing" d="M96 17l4-6 4 6M183 96l6 4-6 4M104 183l-4 6-4-6M17 104l-6-4 6-4"/>
+   </svg>
+   <div class="field-readout"><span id="field-station">Choose a station</span><strong id="field-program">Your receiver is ready</strong><p id="field-format"></p><div class="field-state"><i aria-hidden="true"></i><span id="field-state">Ready</span><span id="field-analysis">Receiver animation</span></div></div>
+  </article>
+ </section>
+ <div class="receiver-toast" id="receiver-toast" role="status" hidden></div>
+ <main class="broadcast-shell">
+  <section class="radio-console" id="now-playing" data-state="idle" data-view="channels" data-expanded="true" aria-label="RG Broadcast receiver">
+   <div class="dock-head"><button id="dock-toggle" class="console-handle" type="button" aria-expanded="true" aria-controls="console-panes"><span id="dock-toggle-label">Close</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg></button><span id="car-mode-indicator" class="car-mode-indicator" hidden>Car mode</span><button id="search-toggle" type="button" aria-expanded="false" aria-controls="station-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg><span>Search</span></button></div>
+   <div class="discovery-tools" id="discovery-tools">
+      <section class="station-mode-selector" aria-label="Station categories"><button class="category-step" id="category-back" type="button" aria-label="Scroll categories left" aria-controls="station-mode-track" aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 7-5 5 5 5"/></svg></button><div class="quick-tunes" id="station-mode-track">
+       <button type="button" data-preset="top20" aria-pressed="true" aria-controls="station-list">Top 20</button>
+<button type="button" data-preset="news" aria-pressed="false" aria-controls="station-list">News Desk</button>
+<button type="button" data-preset="conspiracy" aria-pressed="false" aria-controls="station-list">Conspiracy</button>
+<button type="button" data-preset="rock" aria-pressed="false" aria-controls="station-list">Rock</button>
+<button type="button" data-preset="trippy" aria-pressed="false" aria-controls="station-list">Trippy</button>
+<button type="button" data-preset="night" aria-pressed="false" aria-controls="station-list">Follow the Night</button>
+<button type="button" data-preset="personal" aria-pressed="false" aria-controls="station-list">Personal</button>
+       <button id="favorites-filter" type="button" aria-pressed="false" aria-controls="station-list">Saved <span id="favorite-count">0</span></button>
+      </div><button class="category-step" id="category-forward" type="button" aria-label="Scroll categories right" aria-controls="station-mode-track" aria-disabled="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 7 5 5-5 5"/></svg></button></section>
+      <form class="station-search" id="station-search" hidden><label class="sr-only" for="search-query">Search US stations by name or genre</label><div class="station-search-controls"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg><input id="search-query" name="query" type="search" autocomplete="off" enterkeyhint="search" placeholder="Find a station or a sound"><button type="submit">Search</button></div></form>
+   </div>
+   <div class="console-panes" id="console-panes">
+    <section class="console-pane directory" id="pane-channels" aria-labelledby="tab-channels">
+     <div class="results-meta"><span id="results-label" role="status">Connecting</span></div>
+     <ol class="station-list" id="station-list" aria-busy="true"></ol>
+     <div id="directory-message" class="directory-message" hidden><p id="directory-message-copy">The directory could not be reached.</p><button id="retry-directory" type="button">Try again</button></div>
+    </section>
+    <section class="console-pane signal-pane" id="pane-signal" aria-labelledby="tab-signal" hidden inert>
+     <div class="signal-now-playing"><span id="signal-current-name">Choose a station</span><strong id="signal-current-program">Waiting for a station</strong></div>
+     <section class="signal-instrument " id="receiver-instruments" data-analysis="waiting" aria-label="Signal display">
+ <header class="signal-instrument-head"><h2>On this signal</h2><strong id="receiver-analysis-source" aria-live="polite">Ready</strong></header>
+ <canvas id="receiver-waveform-canvas" width="720" height="144" role="img" aria-label="Receiver state"></canvas>
+ <div class="signal-bands"><div><span>Bass</span><i><b id="receiver-band-low"></b></i></div><div><span>Mid</span><i><b id="receiver-band-mid"></b></i></div><div><span>Treble</span><i><b id="receiver-band-high"></b></i></div></div>
+ <p class="signal-instrument-note" id="receiver-analysis-note" hidden></p>
+ </section>
+     <p id="signal-description" class="signal-description"></p>
+     <dl class="signal-facts"><div><dt>From</dt><dd id="signal-origin">—</dd></div><div><dt>Stream</dt><dd id="signal-quality">—</dd></div><div><dt>Playback</dt><dd id="signal-playback">Ready</dd></div><div><dt>Visual source</dt><dd id="signal-method">Receiver state</dd></div></dl>
+     <p id="signal-explanation" class="signal-explanation">Select a station to begin.</p>
+    </section>
+    <section class="console-pane more-pane" id="pane-more" aria-labelledby="tab-more" hidden inert>
+     <div class="more-heading"><h2>Your receiver</h2><p id="current-description">Choose a station to begin.</p></div>
+     <div class="receiver-actions"><button id="random-station" type="button" disabled>Surprise me</button><button id="share-station" type="button" disabled>Share station</button><a id="station-home" href="/music/broadcast" target="_blank" rel="noopener" aria-disabled="true">Station site</a>
+      <button class="car-mode-button" id="car-mode-toggle" type="button" aria-pressed="false" aria-label="Enter Car Mode"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 9 2-5h10l2 5 2 2v7H3v-7zM3 10h18M6 18v3M18 18v3M6 14h2M16 14h2"/></svg><span class="car-mode-button-label">Car Mode</span></button>
+      <button class="install-app" id="install-app" type="button" hidden>Add app</button>
+      <button id="sky-motion" type="button" aria-pressed="false" hidden><span>Phone tilt</span><small id="sky-motion-state">Off</small></button>
+     </div>
+     <div class="car-dock-options"><button class="car-dock-control" id="car-text-open" type="button"><span>Car text</span><small id="car-text-state">RG rotation</small></button><button class="car-dock-control" id="car-awake-toggle" type="button" aria-pressed="false"><span>Keep awake</span><small id="car-awake-state">Off</small></button><button class="car-dock-control" id="car-dim-toggle" type="button" aria-pressed="false"><span>Dim</span><small id="car-dim-state">Off</small></button></div>
+     <p id="car-mode-message" class="car-message">RG Broadcast</p>
+     <dl class="station-facts"><div><dt>Genre</dt><dd id="current-genre">—</dd></div><div><dt>From</dt><dd id="current-origin">—</dd></div><div><dt>Quality</dt><dd id="current-quality">—</dd></div><div><dt>Source</dt><dd id="current-source">—</dd></div></dl>
+     <p id="current-program-label" class="detail-label">On this signal</p><p id="current-program-note">Live titles appear when the station provides them.</p>
+     <p id="player-status" class="player-status" role="status" aria-live="polite">Receiver ready.</p>
+     <details class="radio-surfaces" id="broadcast-surfaces"><summary><span>Connection details</span><b id="broadcast-surface-summary" role="status">0 known</b></summary><button id="test-signals" type="button" disabled>Test current stations</button><div class="radio-surfaces-list" id="broadcast-surface-list"></div></details>
+     <a class="directory-credit" href="https://www.radio-browser.info/" target="_blank" rel="noopener">Station directory by Radio Browser</a>
+    </section>
+   </div>
+   <div class="player-controls">
+    <div class="now-copy"><img class="receiver-art" src="/music/broadcast/icons/rg-broadcast-v2-192.png" alt="" width="46" height="46"><div class="program-readout" data-state="format"><span id="current-name">Choose a station</span><strong id="current-program">Waiting for a station</strong></div><button class="bookmark" id="favorite-toggle" type="button" aria-pressed="false" aria-label="Save current station" disabled><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button></div>
+    <div class="transport-row"><section class="signal-instrument signal-mini" id="dock-instruments" data-analysis="waiting" aria-label="Receiver status">
+ <header class="signal-instrument-head"><h2>Signal</h2><strong id="dock-analysis-source" aria-live="off">Ready</strong></header>
+ <canvas id="dock-waveform-canvas" width="720" height="144" role="img" aria-label="Receiver state"></canvas>
+ <div class="signal-bands"><div><span>Bass</span><i><b id="dock-band-low"></b></i></div><div><span>Mid</span><i><b id="dock-band-mid"></b></i></div><div><span>Treble</span><i><b id="dock-band-high"></b></i></div></div>
+ <p class="signal-instrument-note" id="dock-analysis-note" hidden></p>
+ </section><div class="transports"><button class="transport transport--small" id="previous-station" type="button" aria-label="Previous station" disabled><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5v14M19 5l-10 7 10 7z"/></svg></button><button class="transport transport--play" id="play-toggle" type="button" aria-label="Play station" disabled><span class="play-icon" aria-hidden="true"></span><span class="sr-only" id="play-state-label">Play</span></button><button class="transport transport--small" id="next-station" type="button" aria-label="Next station" disabled><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 5v14M5 5l10 7-10 7z"/></svg></button></div><b id="air-label" class="air-label">Ready</b></div>
+    <nav class="console-tabs" aria-label="Receiver views"><button id="tab-channels" data-console-view="channels" type="button" aria-controls="pane-channels" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16M4 12h16M4 19h16"/><circle cx="8" cy="5" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="19" r="2"/></svg><span>Channels</span></button><button id="tab-signal" data-console-view="signal" type="button" aria-controls="pane-signal" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 13h3l2-7 4 13 3-15 3 9h3"/></svg><span>Signal</span></button><button id="tab-more" data-console-view="more" type="button" aria-controls="pane-more" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span>More</span></button></nav>
+   </div>
+   <audio id="radio-audio" preload="none" playsinline></audio>
+  </section>
+ </main>
+     <dialog class="install-sheet" id="install-sheet" aria-labelledby="install-sheet-title">
+        <div class="install-sheet-panel">
+            <div class="install-sheet-head">
+                <div>
+                    <span>RG BROADCAST</span>
+                    <h2 id="install-sheet-title">Add the receiver to your Home Screen</h2>
+                </div>
+                <button type="button" data-install-close aria-label="Close install instructions">&times;</button>
+            </div>
+            <ol>
+                <li>Tap <strong>Share</strong> in Safari.</li>
+                <li>Choose <strong>Add to Home Screen</strong>.</li>
+                <li>Leave <strong>Open as Web App</strong> enabled, then tap <strong>Add</strong>.</li>
+            </ol>
+        </div>
+    </dialog>
+
+    <dialog class="car-text-sheet" id="car-text-sheet" aria-labelledby="car-text-title">
+        <form class="car-text-panel" id="car-text-form">
+            <div class="car-text-head">
+                <div>
+                    <span>VEHICLE DISPLAY</span>
+                    <h2 id="car-text-title">Choose the third line</h2>
+                </div>
+                <button type="button" id="car-text-close" aria-label="Close Car Text">&times;</button>
+            </div>
+            <label for="car-text-input">Car text <span id="car-text-count">0 / 48</span></label>
+            <input id="car-text-input" name="car-text" type="text" maxlength="48" autocomplete="off" enterkeyhint="done" aria-describedby="car-text-note" placeholder="RG NIGHT SIGNAL">
+            <div class="car-text-preview" aria-label="Vehicle display preview">
+                <span id="car-text-preview-title">WAITING FOR A STATION</span>
+                <strong id="car-text-preview-artist">Choose a station</strong>
+                <small id="car-text-preview-album">RG Broadcast</small>
+            </div>
+            <p class="car-text-note" id="car-text-note" role="status" aria-live="polite">Stored only on this device.</p>
+            <div class="car-text-actions">
+                <button type="button" id="car-text-reset">RESTORE RG ROTATION</button>
+                <button type="submit">SAVE TEXT</button>
+            </div>
+        </form>
+    </dialog>
+
+
+ <script type="module" src="/js/broadcast-console.js?v=20260908-1"></script>
+ <script type="module" src="/js/broadcast.js?v=20260908-1"></script>
+ <script type="module" src="/js/broadcast-car.js?v=20260908-1"></script>
+ <script type="module" src="/music/broadcast/pwa.js?v=20260828-7"></script>
+</body>
+</html>
