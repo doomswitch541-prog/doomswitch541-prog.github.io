@@ -1,7 +1,7 @@
 {
   "version": 1,
   "timezone": "America/Chicago",
-  "updatedAt": "2026-10-31T10:57:37.643Z",
+  "updatedAt": "2026-11-01T11:52:55.407Z",
   "books": [
     {
       "date": "2026-08-24",
@@ -692,6 +692,16 @@
       "description": "Each vol. has also special t.p",
       "shelf": "Americana Folklore",
       "archivedAt": "2026-10-31T10:57:37.643Z"
+    },
+    {
+      "date": "2026-11-01",
+      "identifier": "mobot31753002463260",
+      "title": "Missouri Botanical Garden bulletin.",
+      "creator": "Missouri Botanical Garden.",
+      "published": "1913",
+      "description": "",
+      "shelf": "Biodiversity Heritage Library",
+      "archivedAt": "2026-11-01T11:52:55.407Z"
     }
   ]
 }
