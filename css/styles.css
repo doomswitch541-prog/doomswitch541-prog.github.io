@@ -10,7 +10,12 @@
   --glass-border: rgba(255, 255, 255, 0.08);
   --glass-border-hover: rgba(255, 255, 255, 0.15);
   --glass-highlight: rgba(255, 255, 255, 0.1);
-  
+
+  /* Nav — the pill, the corner menu button and the drawer stay dark in every
+     theme (the drawer's own dark), with a light blur so the photo stays a photo */
+  --nav-bg: rgba(12, 10, 18, 0.72);
+  --nav-blur: blur(8px) saturate(130%);
+
   /* Text */
   --text-primary: rgba(255, 255, 255, 0.95);
   --text-secondary: rgba(255, 255, 255, 0.62);
@@ -259,8 +264,8 @@ body.idle .time-meta {
   align-items: center;
   gap: var(--space-xs);
   padding: 8px;
-  background: var(--glass-bg);
-  backdrop-filter: blur(20px) saturate(150%);
+  background: var(--nav-bg);
+  backdrop-filter: var(--nav-blur);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-full);
   z-index: 1000;
@@ -301,10 +306,10 @@ body.idle .time-meta {
   align-items: center;
   justify-content: center;
   padding: 0;
-  background: var(--glass-bg);
+  background: var(--nav-bg);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-full);
-  backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: var(--nav-blur);
   box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   cursor: pointer;
   transition: background var(--transition-fast), border-color var(--transition-fast);
@@ -354,8 +359,8 @@ body.nav-open { overflow: hidden; }
   padding: var(--space-xl) var(--space-lg) var(--space-lg);
   padding-top: max(var(--space-xl), env(safe-area-inset-top));
   padding-bottom: max(var(--space-lg), env(safe-area-inset-bottom));
-  background: rgba(12, 10, 18, 0.72);
-  backdrop-filter: blur(28px) saturate(140%);
+  background: rgba(12, 10, 18, 0.9);
+  backdrop-filter: var(--nav-blur);
   border-right: 1px solid var(--glass-border);
   box-shadow: 30px 0 80px rgba(0, 0, 0, 0.5);
   transform: translateX(-100%);
@@ -527,7 +532,7 @@ body.nav-open .nav-drawer { transform: translateX(0); }
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .nav-menu-btn:hover { background: var(--glass-highlight); border-color: var(--glass-border-hover); }
+  .nav-menu-btn:hover { background: linear-gradient(var(--glass-highlight), var(--glass-highlight)), var(--nav-bg); border-color: var(--glass-border-hover); }
   .nav-menu-btn:hover .bars span { background: var(--text-primary); }
   .nav-drawer-close:hover { color: var(--text-primary); background: var(--glass-highlight); }
   .nav-drawer-links a:hover { color: var(--text-primary); background: var(--glass-bg); }
@@ -630,7 +635,7 @@ body.nav-open .nav-drawer-cat {
   min-width: 180px;
   padding: 6px;
   background: rgba(10, 8, 16, 0.95);
-  backdrop-filter: blur(20px);
+  backdrop-filter: var(--nav-blur);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-md);
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
@@ -882,7 +887,7 @@ body.nav-open .nav-drawer-cat {
   min-width: 160px;
   padding: 6px;
   background: rgba(10, 8, 16, 0.95);
-  backdrop-filter: blur(20px);
+  backdrop-filter: var(--nav-blur);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-md);
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
@@ -1276,4 +1281,19 @@ option {
     padding: 6px 12px;
     font-size: 0.75rem;
   }
+}
+
+/* Phones: the pill sits in the space right of the corner menu button (44px at 12px in)
+   instead of the screen's middle, and its buttons pull in a little, so the home pill
+   (RG · 365 · castle · ✦ · ↺ · Afternoon) clears the button down to a 360px screen. */
+@media (max-width: 480px) {
+  .navbar {
+    left: calc(50% + 28px);
+    margin: 0;
+    padding: 5px;
+    gap: 4px;
+  }
+
+  .navbar .btn { padding-inline: 9px; }
+  .navbar .nav-center { padding: 0 2px; }
 }
