@@ -31,7 +31,6 @@ const SiteNavigation = {
         { label: 'Visuals', href: '/visuals', links: [
             ['/clock', 'Clock'],
             ['/rgmeteo/', 'Weather'],
-            ['/weather-legacy', 'Weather Legacy'],
             ['/screensaver', 'Screensaver'],
             ['/observatory', 'Observatory'],
             ['/refusal-art', 'Refusal art'],
@@ -43,7 +42,6 @@ const SiteNavigation = {
         ]},
         { label: 'Listen', href: '/music', links: [
             ['/music/broadcast', 'RG Broadcast'],
-            ['/music/rgradio-legacy', 'RG Radio Legacy'],
             ['/shortwave', 'Shortwave'],
         ]},
         { label: 'TBP', href: '/tbp', links: [
