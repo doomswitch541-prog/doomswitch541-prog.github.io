@@ -210,16 +210,6 @@ body::before {
   .effect-switch .fx-icon { display: inline; }
 }
 
-/* === Resonance — pyreflies motion over the photos, behind all content === */
-.resonance {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: -1;
-  pointer-events: none;
-}
-
 /* === Imageflow — WebGL layer that deforms the background photo itself (flow warp + water
    reflection), covering the plain .bg-layer behind it. Fails safe to the plain photo. === */
 .imageflow {
@@ -232,12 +222,10 @@ body::before {
 }
 
 /* === Idle Mode — fade chrome so the background breathes ===
-   Toggled by IdleManager in script.js. Activates only on the screensaver
+   Toggled by IdleManager in site.js. Activates only on the screensaver
    page (presence of .clock-section). Any input event removes .idle. */
 body.idle { cursor: none; }
 body.idle .navbar,
-body.idle .quick-actions,
-body.idle .news-section,
 body.idle .weather-pill,
 body.idle .date-display,
 body.idle .time-meta {
@@ -246,8 +234,6 @@ body.idle .time-meta {
   transition: opacity 1.2s ease;
 }
 .navbar,
-.quick-actions,
-.news-section,
 .weather-pill,
 .date-display,
 .time-meta {
@@ -620,264 +606,6 @@ body.nav-open .nav-drawer-cat {
   border-color: var(--accent);
 }
 
-/* === Dropdown === */
-.dropdown {
-  position: relative;
-}
-
-.dropdown-content {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 50%;
-  transform: translateX(-50%) scale(0.96);
-  opacity: 0;
-  visibility: hidden;
-  min-width: 180px;
-  padding: 6px;
-  background: rgba(10, 8, 16, 0.95);
-  backdrop-filter: var(--nav-blur);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-md);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
-  transition: all var(--transition-fast);
-}
-
-.dropdown.open .dropdown-content,
-.dropdown:hover .dropdown-content,
-.dropdown-content:hover {
-  transform: translateX(-50%) scale(1);
-  opacity: 1;
-  visibility: visible;
-}
-
-/* === Circular glass menu toggle (replaces the "Menu" text button) ===
-   Its own glass disc inside the pill: same blur/border language as the
-   navbar. Three thin bars sit in the light Inter weight of the wordmark. */
-.menu-toggle {
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  justify-content: center;
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  backdrop-filter: blur(10px) saturate(150%);
-}
-
-.menu-toggle:hover {
-  background: var(--glass-highlight);
-  border-color: var(--glass-border-hover);
-}
-
-.menu-toggle .bars {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  width: 15px;
-}
-
-.menu-toggle .bars span {
-  height: 1.5px;
-  width: 100%;
-  background: var(--text-secondary);
-  border-radius: 1px;
-  transform-origin: center;
-  transition: background var(--transition-fast),
-              transform var(--transition-base),
-              opacity var(--transition-fast);
-}
-
-.menu-toggle:hover .bars span,
-.dropdown.open .menu-toggle .bars span {
-  background: var(--text-primary);
-}
-
-/* Bars fold into an X while the menu is open — on desktop hover and on tap.
-   Centre-to-centre spacing is 4.5px (1.5px bar + 3px gap), so ±4.5px meets
-   in the middle. */
-.dropdown.open .menu-toggle .bars span:nth-child(1),
-.dropdown:hover .menu-toggle .bars span:nth-child(1) {
-  transform: translateY(4.5px) rotate(45deg);
-}
-.dropdown.open .menu-toggle .bars span:nth-child(2),
-.dropdown:hover .menu-toggle .bars span:nth-child(2) {
-  opacity: 0;
-}
-.dropdown.open .menu-toggle .bars span:nth-child(3),
-.dropdown:hover .menu-toggle .bars span:nth-child(3) {
-  transform: translateY(-4.5px) rotate(-45deg);
-}
-
-.dropdown.open .menu-toggle,
-.dropdown:hover .menu-toggle {
-  background: var(--glass-highlight);
-  border-color: var(--glass-border-hover);
-}
-
-.dropdown-content a {
-  position: relative;
-  display: block;
-  padding: 10px 14px 10px 22px;
-  font-size: 0.8125rem;
-  color: var(--text-secondary);
-  text-decoration: none;
-  border-radius: var(--radius-sm);
-  transition: color var(--transition-fast),
-              background var(--transition-fast),
-              padding var(--transition-fast);
-}
-
-.dropdown-content a:hover {
-  color: var(--text-primary);
-  background: var(--glass-highlight);
-  padding-left: 26px;
-}
-
-/* Current page: accent text + a glowing leading dot, seated in the left pad. */
-.dropdown-content a[aria-current="page"] {
-  color: var(--accent);
-}
-
-.dropdown-content a[aria-current="page"]::before {
-  content: '';
-  position: absolute;
-  left: 10px;
-  top: 50%;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 8px var(--accent-glow);
-  transform: translateY(-50%);
-}
-
-/* === Weather Widget (top bar) === */
-.weather-widget-shell {
-  position: relative;
-  display: inline-flex;
-}
-
-.weather-widget {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.35rem 0.7rem;
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-pill, 999px);
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.78rem;
-  color: var(--text-secondary);
-  letter-spacing: 0.02em;
-  user-select: none;
-  cursor: pointer;
-  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
-}
-.weather-widget:hover {
-  background: var(--glass-highlight);
-  color: var(--text-primary);
-  border-color: var(--accent);
-}
-.weather-widget .wx-icon { font-size: 0.95rem; line-height: 1; }
-.weather-widget .wx-temp { color: var(--text-primary); font-weight: 500; }
-.weather-widget .wx-wind { color: var(--text-tertiary); font-size: 0.8125rem; font-family: 'JetBrains Mono', monospace; margin-left: 2px; }
-.weather-widget.wx-stale { opacity: 0.55; }
-.weather-widget[hidden] { display: none; }
-
-.weather-detail-panel {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  width: min(410px, calc(100vw - 2rem));
-  padding: var(--space-md);
-  background: rgba(16, 12, 24, 0.92);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-md);
-  backdrop-filter: blur(22px);
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-5px);
-  transition: opacity var(--transition-fast), transform var(--transition-fast), visibility var(--transition-fast);
-  z-index: 1200;
-}
-
-.weather-detail-panel.active { opacity: 1; visibility: visible; transform: translateY(0); }
-.weather-panel-head { display: flex; justify-content: space-between; gap: var(--space-md); padding: 0.25rem 0.25rem var(--space-sm); color: var(--text-primary); font-size: 0.82rem; }
-.weather-location-name { color: var(--text-primary); font-size: 0.9rem; font-weight: 500; }
-.weather-coordinates { margin-top: 0.2rem; color: var(--text-tertiary); font: 0.66rem 'JetBrains Mono', monospace; }
-.weather-updated { color: var(--text-tertiary); font: 0.7rem 'JetBrains Mono', monospace; white-space: nowrap; }
-.weather-hero { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--space-sm); padding: var(--space-md) 0; border-top: 1px solid var(--glass-border); border-bottom: 1px solid var(--glass-border); }
-.weather-hero-icon { font-size: 2.1rem; line-height: 1; }
-.weather-hero-reading { display: grid; gap: 0.15rem; }
-.weather-hero-reading strong { color: var(--text-primary); font: 1.65rem 'JetBrains Mono', monospace; font-weight: 300; line-height: 1; }
-.weather-hero-reading span { color: var(--text-secondary); font-size: 0.76rem; }
-.weather-hero-range { display: grid; gap: 0.3rem; color: var(--text-secondary); font: 0.68rem 'JetBrains Mono', monospace; text-align: right; }
-.weather-metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; padding: var(--space-sm) 0; }
-.weather-metric { display: flex; justify-content: space-between; gap: var(--space-sm); padding: 0.5rem; border-radius: var(--radius-sm); color: var(--text-secondary); font-size: 0.72rem; }
-.weather-metric:hover { background: var(--glass-highlight); }
-.weather-metric strong { color: var(--text-primary); font: 0.66rem 'JetBrains Mono', monospace; font-weight: 400; text-align: right; }
-.weather-sun-row { display: flex; justify-content: space-between; gap: var(--space-md); padding: 0.65rem 0.5rem; border-top: 1px solid var(--glass-border); color: var(--text-secondary); font-size: 0.7rem; }
-.weather-sun-row strong { margin-left: 0.25rem; color: var(--text-primary); font-family: 'JetBrains Mono', monospace; font-weight: 400; }
-.weather-source { margin: 0.35rem 0.25rem 0; padding-top: 0.55rem; border-top: 1px solid var(--glass-border); color: var(--text-tertiary); font: 0.63rem 'JetBrains Mono', monospace; }
-
-@media (max-width: 520px) {
-  .weather-detail-panel { width: min(350px, calc(100vw - 1rem)); padding: var(--space-sm); }
-  .weather-metric-grid { grid-template-columns: 1fr; }
-  .weather-sun-row { align-items: flex-start; flex-direction: column; gap: var(--space-xs); }
-}
-
-/* === System Health === */
-.system-health-btn {
-  gap: 0.4rem;
-}
-
-.health-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: var(--radius-full);
-  background: var(--text-tertiary);
-  box-shadow: 0 0 0 3px transparent;
-  flex: 0 0 auto;
-}
-
-.health-dot.online { background: #7fb069; box-shadow: 0 0 8px rgba(127, 176, 105, 0.45); }
-.health-dot.degraded { background: #d6aa6d; box-shadow: 0 0 8px rgba(214, 170, 109, 0.4); }
-.health-dot.offline { background: #c97b7b; box-shadow: 0 0 8px rgba(201, 123, 123, 0.4); }
-.health-dot.idle { background: var(--text-tertiary); }
-
-.system-health-panel {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  width: min(320px, calc(100vw - 2rem));
-  padding: var(--space-sm);
-  background: rgba(16, 12, 24, 0.92);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-md);
-  backdrop-filter: blur(22px);
-  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-5px);
-  transition: opacity var(--transition-fast), transform var(--transition-fast), visibility var(--transition-fast);
-  z-index: 1200;
-}
-
-.system-health-panel.active { opacity: 1; visibility: visible; transform: translateY(0); }
-.health-panel-head { display: flex; justify-content: space-between; padding: 0.35rem 0.45rem 0.65rem; color: var(--text-primary); }
-.health-updated { color: var(--text-tertiary); font: 0.7rem 'JetBrains Mono', monospace; }
-.health-rows { display: grid; gap: 2px; }
-.health-row { display: grid; grid-template-columns: auto minmax(60px, auto) 1fr; gap: var(--space-xs); align-items: center; padding: 0.45rem; border-radius: var(--radius-sm); }
-.health-row:hover { background: var(--glass-highlight); }
-.health-name { color: var(--text-secondary); font-size: 0.78rem; }
-.health-detail { color: var(--text-tertiary); font: 0.68rem 'JetBrains Mono', monospace; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.health-empty { padding: var(--space-md); color: var(--text-secondary); text-align: center; font-size: 0.78rem; }
-
-@media (max-width: 640px) {
-  .system-health-btn .health-label { display: none; }
-  .system-health-btn { padding-inline: 0.65rem; }
-}
-
 /* === Theme Menu === */
 .theme-menu {
   position: absolute;
@@ -1122,14 +850,7 @@ body.nav-open .nav-drawer-cat {
   filter: drop-shadow(0 0 4px var(--accent-glow));
 }
 
-/* === Quick Actions === */
-.quick-actions {
-  display: flex;
-  gap: var(--space-sm);
-  flex-wrap: wrap;
-  justify-content: center;
-}
-
+/* === Action button (the 404 page's way back to the clock) === */
 .action-btn {
   display: inline-flex;
   align-items: center;
@@ -1154,42 +875,6 @@ body.nav-open .nav-drawer-cat {
   transform: translateY(-1px);
 }
 
-/* === News Ticker === */
-.news-section {
-  width: 100%;
-  max-width: 640px;
-  opacity: 0.8;
-  transition: opacity var(--transition-fast);
-}
-
-.news-section:hover {
-  opacity: 1;
-}
-
-.news-ticker {
-  padding: var(--space-sm) var(--space-md);
-  background: var(--glass-bg);
-  backdrop-filter: blur(10px);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-full);
-  overflow: hidden;
-  mask-image: linear-gradient(90deg, transparent, black 10%, black 90%, transparent);
-  -webkit-mask-image: linear-gradient(90deg, transparent, black 10%, black 90%, transparent);
-}
-
-.news-content {
-  display: flex;
-  animation: scroll 50s linear infinite;
-  white-space: nowrap;
-}
-
-.news-content span {
-  padding: 0 var(--space-lg);
-  font-size: 0.8125rem;
-  color: var(--text-secondary);
-  letter-spacing: -0.01em;
-}
-
 /* === Dark form controls — fixes unstyled <option> dropdowns ===
    color-scheme tells the browser to render native pickers, scrollbars, and
    <option> dropdowns in dark mode. Without this, <select> popovers paint
@@ -1206,37 +891,6 @@ select, input, textarea {
 option {
     background-color: #1a1420;
     color: var(--text-primary);
-}
-
-.news-content span::before {
-  content: '';
-  display: inline-block;
-  width: 4px;
-  height: 4px;
-  background: var(--accent);
-  border-radius: 50%;
-  margin-right: var(--space-sm);
-  vertical-align: middle;
-  box-shadow: 0 0 8px var(--accent-glow);
-}
-
-@keyframes scroll {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
-}
-
-/* === Glass Card Component === */
-.glass-card {
-  background: var(--glass-bg);
-  backdrop-filter: blur(20px);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-lg);
-  transition: all var(--transition-fast);
-}
-
-.glass-card:hover {
-  border-color: var(--glass-border-hover);
 }
 
 /* === Responsive === */

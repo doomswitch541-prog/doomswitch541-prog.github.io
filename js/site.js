@@ -543,10 +543,9 @@ const IdleManager = {
 };
 
 // === Resonance ===
-// A pyreflies light-field over the time-of-day backgrounds: ambient motes drift up and a
-// trail follows the pointer / a finger. One hook lights it up on every page that uses the
-// shared background system; immersive pages (no .bg-layer) are untouched. The photos are
-// not altered — the motion rides on a transparent canvas behind all content.
+// The imageflow layer: a WebGL canvas behind all content that flow-warps the real background
+// photo and gives it a water reflection (/js/imageflow.js). Only on pages with the shared
+// background system (.bg-layer); immersive pages are untouched. The effect switch turns it on.
 function initResonance() {
     if (!document.querySelector('.bg-layer')) return;
     if (document.querySelector('canvas[data-imageflow]')) return;
