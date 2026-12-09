@@ -21,10 +21,12 @@ const SiteNavigation = {
     // tap target for that category's gallery landing; the links under it go
     // straight to the pieces. Clock/weather/screensaver are visuals too.
     groups: [
+        // A third entry marks a link that doesn't go anywhere now: it shows greyed with that note.
         { label: 'HQ', links: [
             ['/', 'Home'],
-            ['/365', '365'],
+            ['/365', '365', 'private repo now'],
             ['/directory', 'Directory'],
+            ['/4os-castle/', "4o's castle"],
         ]},
         { label: 'Visuals', href: '/visuals', links: [
             ['/clock', 'Clock'],
@@ -103,9 +105,11 @@ const SiteNavigation = {
                         '</button>' +
                         `<div class="nav-drawer-sub${isOpen ? ' open' : ''}" id="${subId}">` +
                             '<div class="nav-drawer-sub-inner">' +
-                            group.links.map(([href, label]) =>
-                                `<a href="${href}"${path === href ? ' aria-current="page"' : ''}>` +
-                                `<span class="nav-drawer-label">${label}</span><span class="nav-drawer-arrow">&rsaquo;</span></a>`
+                            group.links.map(([href, label, note]) => note
+                                ? `<span class="nav-drawer-private" aria-disabled="true" title="${label} is a ${note}">` +
+                                  `<span class="nav-drawer-label">${label}</span><span class="private-note">${note}</span></span>`
+                                : `<a href="${href}"${path === href ? ' aria-current="page"' : ''}>` +
+                                  `<span class="nav-drawer-label">${label}</span><span class="nav-drawer-arrow">&rsaquo;</span></a>`
                             ).join('') +
                             '</div>' +
                         '</div>' +
@@ -556,6 +560,37 @@ function initResonance() {
     document.body.appendChild(s);
 }
 
+// === Effect switch ===
+// The imageflow effect stays off, on the plain photo, until it's switched on in the pill;
+// the choice is kept per browser. Turning it off takes the effect's canvas away.
+const EffectSwitch = {
+    KEY: 'rg-effect',
+    button: null,
+    isOn() { try { return localStorage.getItem(this.KEY) === 'on'; } catch { return false; } },
+    init() {
+        if (!document.querySelector('.bg-layer')) return;
+        const navRight = document.querySelector('.nav-right');
+        if (navRight && !document.getElementById('effect-switch')) {
+            const b = document.createElement('button');
+            b.id = 'effect-switch'; b.type = 'button'; b.className = 'btn effect-switch';
+            navRight.insertBefore(b, navRight.firstChild);
+            b.addEventListener('click', () => this.set(!this.isOn()));
+            this.button = b;
+        }
+        this.set(this.isOn());
+    },
+    set(on) {
+        try { localStorage.setItem(this.KEY, on ? 'on' : 'off'); } catch {}
+        if (this.button) {
+            const label = on ? 'Effect on' : 'Effect off';
+            this.button.innerHTML = `<span class="fx-icon" aria-hidden="true">&#10022;</span><span class="fx-label">${label}</span>`;
+            this.button.setAttribute('aria-label', label); this.button.setAttribute('aria-pressed', String(on));
+        }
+        if (on) initResonance();
+        else document.querySelectorAll('canvas[data-imageflow]').forEach(c => c.remove());
+    },
+};
+
 // === Init ===
 document.addEventListener('DOMContentLoaded', () => {
     SiteNavigation.init();
@@ -563,5 +598,5 @@ document.addEventListener('DOMContentLoaded', () => {
     if (document.getElementById('hours')) ClockManager.init();
     IdleManager.init();
     HomeWeather.init();
-    initResonance();
+    EffectSwitch.init();
 });

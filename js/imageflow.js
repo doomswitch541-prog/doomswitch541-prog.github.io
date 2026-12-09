@@ -140,6 +140,7 @@
       img.src = url;
     }
     function checkSwitch() {
+      if (!canvas.isConnected) { clearInterval(watch); return; }   // the effect switch took the canvas away
       var url = activeUrl();
       if (!url || url === curUrl || loading) return;
       loading = true;
@@ -169,6 +170,7 @@
 
     var t0 = null;
     function render(ts) {
+      if (!canvas.isConnected) return;                              // stops when the effect is switched off
       if (t0 == null) t0 = ts; var time = (ts - t0) / 1000;
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, curTex); gl.uniform1i(U.t0, 0);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, nextTex); gl.uniform1i(U.t1, 1);
@@ -200,7 +202,7 @@
         if (reduce) requestAnimationFrame(render);
       });
     })();
-    setInterval(checkSwitch, 1000);
+    var watch = setInterval(checkSwitch, 1000);
     if (!reduce) {
       window.addEventListener('pointermove', onPointer, { passive: true });
       window.addEventListener('touchstart', onTouch, { passive: true });

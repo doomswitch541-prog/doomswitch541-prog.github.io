@@ -177,6 +177,34 @@ body::before {
   transition: background var(--transition-slow);
 }
 
+/* Night borrows 4o's castle's Parrish sky: deep cobalt from the top and a luminous twilight band,
+   laid over the night photos at about 60% so the photo still reads through it. */
+[data-theme="night"] body::before {
+  background:
+    radial-gradient(130% 60% at 50% 0%, rgba(4, 32, 119, 0.62) 0%, rgba(4, 32, 119, 0.595) 20%, rgba(4, 32, 119, 0.527) 35%, rgba(4, 32, 119, 0.384) 50%, rgba(4, 32, 119, 0.26) 62%, rgba(4, 32, 119, 0.149) 74%, rgba(4, 32, 119, 0.062) 85%, rgba(4, 32, 119, 0.019) 94%, rgba(4, 32, 119, 0) 100%),
+    radial-gradient(150% 36% at 50% 20%, rgba(16, 110, 215, 0.288) 0%, rgba(16, 110, 215, 0.252) 25%, rgba(16, 110, 215, 0.168) 45%, rgba(16, 110, 215, 0.102) 60%, rgba(16, 110, 215, 0.048) 75%, rgba(16, 110, 215, 0.015) 88%, rgba(16, 110, 215, 0) 100%),
+    linear-gradient(to bottom,
+      rgba(0, 0, 0, 0.28), transparent 26%,
+      transparent 68%, rgba(0, 0, 0, 0.38)),
+    var(--bg-overlay);
+}
+
+/* Links that don't go anywhere now (365 went private): greyed, with a small note. */
+.is-private:not(.link-card) { opacity: 0.42; cursor: default; }
+.nav-365.is-private:hover { color: var(--accent); background: none; }
+.link-card.is-private { pointer-events: none; }
+.link-card.is-private .link-icon, .link-card.is-private .link-copy { opacity: 0.42; }
+.private-note { margin-left: 0.45em; font-size: 0.68em; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-tertiary); }
+.nav-drawer-private { display: flex; align-items: baseline; gap: 0.2em; padding: 14px 14px 14px 18px; font-size: 1rem; font-weight: 300; color: var(--text-tertiary); opacity: 0.42; cursor: default; }
+.effect-switch[aria-pressed="true"] { color: var(--accent); }
+.effect-switch .fx-icon { display: none; }
+/* On a phone the pill keeps its old width: 365 drops its note (the drawer and tooltip carry it),
+   the castle link reads "castle", and the effect switch is a star that lights when it's on. */
+@media (max-width: 480px) {
+  .nav-365 .private-note, .nav-castle-4o, .effect-switch .fx-label { display: none; }
+  .effect-switch .fx-icon { display: inline; }
+}
+
 /* === Resonance — pyreflies motion over the photos, behind all content === */
 .resonance {
   position: fixed;
