@@ -30,7 +30,8 @@ const SiteNavigation = {
         ]},
         { label: 'Visuals', href: '/visuals', links: [
             ['/clock', 'Clock'],
-            ['/weather', 'Weather'],
+            ['/rgmeteo/', 'Weather'],
+            ['/weather-legacy', 'Weather Legacy'],
             ['/screensaver', 'Screensaver'],
             ['/observatory', 'Observatory'],
             ['/refusal-art', 'Refusal art'],
