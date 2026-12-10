@@ -378,8 +378,8 @@ const ClockManager = {
 };
 
 // === Home Weather ===
-// Fixed HQ coordinates keep the readout useful without requesting device
-// location. Open-Meteo provides the current modelled conditions directly.
+// A fixed public point (the university campus) keeps the readout useful without
+// requesting device location. Open-Meteo provides the current modelled conditions directly.
 const HomeWeather = {
     latitude: 30.2122,
     longitude: -92.0200,
