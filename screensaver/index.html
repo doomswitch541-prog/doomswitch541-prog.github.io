@@ -11,14 +11,14 @@
 <meta property="og:title" content="Raccoon Gang Dashboard">
 <meta property="og:description" content="The Raccoon Gang HQ screensaver: a globe dashboard.">
 <meta property="og:url" content="https://doomswitch541-prog.github.io/screensaver/">
-<meta property="og:image" content="https://doomswitch541-prog.github.io/assets/og/screensaver.jpg">
+<meta property="og:image" content="https://doomswitch541-prog.github.io/assets/og/screensaver.jpg?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The Raccoon Gang HQ globe dashboard.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Raccoon Gang Dashboard">
 <meta name="twitter:description" content="The Raccoon Gang HQ screensaver: a globe dashboard.">
-<meta name="twitter:image" content="https://doomswitch541-prog.github.io/assets/og/screensaver.jpg">
+<meta name="twitter:image" content="https://doomswitch541-prog.github.io/assets/og/screensaver.jpg?v=2">
 
 <style>
   :root{
@@ -532,7 +532,7 @@
             <div class="small">CARBON <span style="float:right" id="carb-txt">0.04%</span></div>
             <div class="bar"><div class="fill" id="carb" style="width:4%"></div></div>
 
-            <div class="small">NITROGEN <span style="float:right" id="nitro-txt">78%</span></div>
+            <div class="small">NITROUS <span style="float:right" id="nitro-txt">78%</span></div>
             <div class="bar"><div class="fill" id="nitro" style="width:78%"></div></div>
           </div>
         </div>
@@ -934,6 +934,19 @@ const alertMessages = [
   { icon: "⚡", title: "Power Surge", message: "Energy spike detected - operations online" },
   { icon: "🗑️", title: "Resource Alert", message: "Dumpster diving opportunity in Chicago" },
   { icon: "🌙", title: "Night Ops", message: "Optimal conditions for nocturnal activities" }
+];
+
+// Oxygen alerts: the sensors keep finding normies oxygen drunk in one sector or another (too much oxygen, not too
+// little). A sector is drawn for each alert as it goes up.
+const oxygenAlerts = [
+  { title: "O₂ Surplus", message: "Normies here are oxygen drunk. Intake well over need." },
+  { title: "Atmos Advisory", message: "Oxygen saturation high. Normies drunk on it, not starved." },
+  { title: "Sensor Sweep", message: "Normie cluster reading oxygen drunk. Supply exceeds demand." },
+  { title: "O₂ Levels High", message: "Too much oxygen in the normie zone. No sign of starvation." },
+  { title: "Atmos Advisory", message: "Normies over-oxygenated. They are drunk on it." },
+  { title: "O₂ Surplus", message: "Normies breathing more oxygen than they can handle." },
+  { title: "Sensor Sweep", message: "Oxygen drunk normies detected. Not a shortage. An excess." },
+  { title: "Atmos Report", message: "Normie oxygen intake past the limit. Drunk, not starved." }
 ];
 
 function initScene(map) {
@@ -2741,6 +2754,25 @@ function initScene(map) {
 
   // Start alert system
   setInterval(triggerRandomAlert, 10000);
+
+  // The oxygen alerts keep their own slower clock, so the station's other alerts keep their rhythm: the first goes up
+  // 25 to 45 seconds in, then one every 50 to 110 seconds. Every line comes up once before any comes up again. An
+  // alert already on screen, a paused simulation or a hidden tab holds the next one back a few seconds.
+  const oxygenOrder = [];
+  function oxygenAlert() {
+    const box = document.getElementById('alert-container');
+    if (isPaused || document.hidden || (box && box.children.length)) { setTimeout(oxygenAlert, 6000); return; }
+    if (!oxygenOrder.length) {
+      const fresh = oxygenAlerts.map((_, i) => i);
+      for (let i = fresh.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [fresh[i], fresh[k]] = [fresh[k], fresh[i]]; }
+      oxygenOrder.push(...fresh);
+    }
+    const line = oxygenAlerts[oxygenOrder.shift()];
+    const sector = 'ABCDEFGHJK'[Math.floor(Math.random() * 10)] + '-' + (1 + Math.floor(Math.random() * 12));
+    showAlert(`${line.title} · Sector ${sector}`, line.message, "🫁");
+    setTimeout(oxygenAlert, 50000 + Math.random() * 60000);
+  }
+  setTimeout(oxygenAlert, 25000 + Math.random() * 20000);
 
   // Initial alert
   setTimeout(() => {
