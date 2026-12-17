@@ -657,6 +657,38 @@
         @media (prefers-reduced-motion: reduce) {
             .alert, .alert::before, .gauge-arc, .gauge-center, .needle-wrap::before, .forecast-box, .forecast-meta span + span, .action { transition: none; }
         }
+
+        /* ---- under a hand ---------------------------------------------------------------------------------
+           The dial's scale is a control: a grip rides the band at the needle's end (the same bar the slider
+           has), and the needle follows a finger or the mouse along the scale without easing. On touch screens
+           the slider's grip is as wide as a thumb. A reading answers on the dial and in the line: the needle
+           kicks and settles, the rim lights once, the new saying comes in. (20 Micro-delight: one brief
+           answer per press. 18 Motion Choreography: direct handling has no easing.) */
+        .gauge { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+        .gauge.is-held { cursor: grabbing; }
+        .gauge.is-held .needle-wrap, .gauge.is-held .gauge-arc { transition: none; }
+        .needle::after { content: ''; position: absolute; left: 128%; top: 50%; width: 15%; height: 5px; border-radius: 1px; transform: translate(-50%, -50%); background: #e4dcc6; box-shadow: 0 0 0 2px var(--color-navy), 0 0 0 6px rgba(228, 220, 198, 0.12); transition: box-shadow var(--motion-fast) ease; }
+        .gauge.is-held .needle::after { box-shadow: 0 0 0 2px var(--color-navy), 0 0 0 10px rgba(228, 220, 198, 0.2); }
+
+        @keyframes gauge-hit { 35% { box-shadow: 0 0 0 6px var(--color-navy), 0 0 0 7px var(--amber-hot); } }
+        .forecast-flash .needle { animation: needle-kick 520ms cubic-bezier(.2, .8, .2, 1); }
+        @keyframes needle-kick { 0% { transform: rotate(0deg); } 22% { transform: rotate(4.5deg); } 55% { transform: rotate(-1.8deg); } 100% { transform: rotate(0deg); } }
+        .forecast-flash #forecast-copy { animation: line-in var(--motion-base) var(--ease-enter); }
+        @keyframes line-in { from { opacity: 0; transform: translateY(5px); } }
+
+        input[type='range'] { height: 2.75rem; touch-action: none; -webkit-tap-highlight-color: transparent; }
+        .action { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+        .action:active { border-color: var(--color-text); background: rgba(22, 32, 54, 0.95); }
+        .action.primary:active { color: var(--color-navy); background: var(--amber-hot); border-color: var(--amber-hot); }
+        @media (pointer: coarse) {
+            input[type='range']::-webkit-slider-thumb { width: 28px; height: 2.5rem; margin-top: -14px; border-radius: 2px; background: linear-gradient(90deg, rgba(228, 220, 198, 0) 0 11px, #e4dcc6 11px 17px, rgba(228, 220, 198, 0) 17px), rgba(228, 220, 198, 0.1); box-shadow: none; }
+            input[type='range']::-moz-range-thumb { width: 28px; height: 2.5rem; border-radius: 2px; background: linear-gradient(90deg, rgba(228, 220, 198, 0) 0 11px, #e4dcc6 11px 17px, rgba(228, 220, 198, 0) 17px), rgba(228, 220, 198, 0.1); box-shadow: none; }
+            .needle::after { width: 17%; height: 7px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .forecast-flash .needle, .forecast-flash #forecast-copy, .forecast-flash .gauge { animation: none; }
+            .needle::after { transition: none; }
+        }
     </style>
     <link rel="stylesheet" href="/css/site-nav-drawer.css">
 </head>
@@ -789,26 +821,42 @@
 
             let lineIndex = 0;
             let currentCode = null;
+            let gustKick = 0;   // the winds blow harder for a moment after a reading
 
             function forecastFor(value) {
                 return forecasts.find(item => value <= item.max) || forecasts[forecasts.length - 1];
             }
 
-            // Pick a fresh line — random, and not the one already showing, so it rotates
-            // and never feels stale.
-            function rollLine(current) {
-                if (current.lines.length <= 1) return 0;
-                let i;
-                do { i = Math.floor(Math.random() * current.lines.length); } while (i === lineIndex);
-                return i;
+            // Each liquor level keeps its own order of sayings: every saying at a level comes up once before
+            // any of them comes up again, and a new order never opens with the one just shown. The orders are
+            // remembered between visits, so coming back to the page doesn't start on the same saying.
+            const ROTATION_KEY = 'rg-lahey-rotation';
+            let rotation = {};
+            try { rotation = JSON.parse(localStorage.getItem(ROTATION_KEY)); } catch (_) {}
+            if (!rotation || typeof rotation !== 'object' || Array.isArray(rotation)) rotation = {};
+            function nextLine(current) {
+                const count = current.lines.length;
+                if (count <= 1) return 0;
+                let turn = rotation[current.code];
+                const sound = turn && Array.isArray(turn.queue) && turn.queue.every(i => Number.isInteger(i) && i >= 0 && i < count);
+                if (!sound) turn = { queue: [], last: -1 };
+                if (!turn.queue.length) {
+                    turn.queue = Array.from({ length: count }, (_, i) => i);
+                    for (let i = count - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [turn.queue[i], turn.queue[j]] = [turn.queue[j], turn.queue[i]]; }
+                    if (turn.queue[0] === turn.last) turn.queue.push(turn.queue.shift());
+                }
+                turn.last = turn.queue.shift();
+                rotation[current.code] = turn;
+                try { localStorage.setItem(ROTATION_KEY, JSON.stringify(rotation)); } catch (_) {}
+                return turn.last;
             }
 
             function applyPressure(value, freshLine = false) {
                 const pressure = Math.max(0, Math.min(100, Number(value)));
                 const current = forecastFor(pressure);
-                // A new band (or the read button) rolls a fresh random line; dragging
+                // A new band (or the read button) brings up that level's next saying; dragging
                 // within the same band keeps the current one so it doesn't flicker.
-                if (freshLine || current.code !== currentCode) lineIndex = rollLine(current);
+                if (freshLine || current.code !== currentCode) lineIndex = nextLine(current);
                 else lineIndex = Math.min(lineIndex, current.lines.length - 1);
                 currentCode = current.code;
 
@@ -827,10 +875,10 @@
             slider.addEventListener('input', () => applyPressure(slider.value));
 
             readButton.addEventListener('click', () => {
-                const present = Number(slider.value);
-                const nudge = Math.floor(Math.random() * 35) - 8;
-                const next = Math.max(4, Math.min(100, present + nudge));
-                applyPressure(next, true);
+                // The liquor level stays where it was set; reading the winds brings up that level's next saying,
+                // and the winds gust.
+                applyPressure(Number(slider.value), true);
+                gustKick = 2.2;
                 body.classList.remove('forecast-flash');
                 void body.offsetWidth;
                 body.classList.add('forecast-flash');
@@ -845,6 +893,98 @@
                 void body.offsetWidth;
                 body.classList.add('forecast-flash');
             });
+
+            // The dial and the slider under a hand. The dial's scale is a control too: press or drag along it and
+            // the needle follows, held at either end of the scale instead of wrapping round. With a finger the grab
+            // starts on the scale (the outer part of the dial), so a swipe that starts on the dial's face still
+            // scrolls the page. The slider takes a finger anywhere along its length, not only on its grip. While a
+            // hand is on either one the needle follows it directly; a button still sends it on its long sweep.
+            const gauge = document.querySelector('.gauge');
+            const held = on => gauge.classList.toggle('is-held', on);
+            let dialPinned = 0;    // +1 held at the top of the scale, -1 at the bottom, while a drag is past that end
+            function dialRead(x, y, starting, finger) {
+                const box = gauge.getBoundingClientRect();
+                const dx = x - (box.left + box.width / 2), dy = y - (box.top + box.height / 2);
+                const reach = Math.hypot(dx, dy) / (box.width / 2);
+                const turn = Math.atan2(dy, dx) * 180 / Math.PI;    // 0 at three o'clock, clockwise; the scale runs -112 to 112
+                const onScale = turn >= -118 && turn <= 118;
+                if (starting) {
+                    if (reach > 1.08 || reach < (finger ? 0.58 : 0.26) || !onScale) return null;
+                    dialPinned = 0;
+                }
+                let value = Math.max(0, Math.min(100, Math.round((turn + 112) / 2.24)));
+                if (!onScale && !dialPinned) dialPinned = Number(slider.value) >= 50 ? 1 : -1;
+                if (dialPinned) {
+                    if (onScale && (dialPinned > 0 ? value >= 50 : value < 50)) dialPinned = 0;
+                    else value = dialPinned > 0 ? 100 : 0;
+                }
+                return value;
+            }
+
+            // mouse and pen
+            let dialPointer = null;
+            gauge.addEventListener('pointerdown', event => {
+                if (event.pointerType === 'touch' || event.button !== 0) return;
+                const value = dialRead(event.clientX, event.clientY, true, false);
+                if (value === null) return;
+                event.preventDefault();
+                dialPointer = event.pointerId;
+                try { gauge.setPointerCapture(event.pointerId); } catch (_) {}
+                held(true); applyPressure(value);
+            });
+            gauge.addEventListener('pointermove', event => {
+                if (event.pointerType === 'touch') return;
+                if (event.pointerId === dialPointer) applyPressure(dialRead(event.clientX, event.clientY, false, false));
+                else if (dialPointer === null) gauge.style.cursor = dialRead(event.clientX, event.clientY, true, false) === null ? '' : 'grab';
+            });
+            const dialDrop = event => { if (event.pointerId === dialPointer) { dialPointer = null; held(false); } };
+            addEventListener('pointerup', dialDrop); addEventListener('pointercancel', dialDrop);
+
+            // a finger on the dial
+            let dialTouch = null;
+            const touchOf = (event, id) => Array.prototype.find.call(event.changedTouches, touch => touch.identifier === id);
+            gauge.addEventListener('touchstart', event => {
+                if (dialTouch !== null) return;
+                const touch = event.changedTouches[0];
+                const value = dialRead(touch.clientX, touch.clientY, true, true);
+                if (value === null) return;    // on the face, or off the scale: the page scrolls as usual
+                event.preventDefault();
+                dialTouch = touch.identifier; held(true); applyPressure(value);
+            }, { passive: false });
+            gauge.addEventListener('touchmove', event => {
+                const touch = touchOf(event, dialTouch);
+                if (!touch) return;
+                event.preventDefault();
+                applyPressure(dialRead(touch.clientX, touch.clientY, false, true));
+            }, { passive: false });
+            const dialLetGo = event => { if (touchOf(event, dialTouch)) { dialTouch = null; held(false); } };
+            gauge.addEventListener('touchend', dialLetGo); gauge.addEventListener('touchcancel', dialLetGo);
+
+            // a finger on the slider
+            let sliderTouch = null;
+            function sliderRead(x) {
+                const box = slider.getBoundingClientRect(), half = 14;    // half the grip, so its middle sits under the finger
+                return Math.max(0, Math.min(100, Math.round((x - box.left - half) / (box.width - half * 2) * 100)));
+            }
+            slider.addEventListener('touchstart', event => {
+                if (sliderTouch !== null) return;
+                const touch = event.changedTouches[0];
+                event.preventDefault();
+                sliderTouch = touch.identifier; held(true);
+                try { slider.focus({ preventScroll: true }); } catch (_) {}
+                applyPressure(sliderRead(touch.clientX));
+            }, { passive: false });
+            slider.addEventListener('touchmove', event => {
+                const touch = touchOf(event, sliderTouch);
+                if (!touch) return;
+                event.preventDefault();
+                applyPressure(sliderRead(touch.clientX));
+            }, { passive: false });
+            const sliderLetGo = event => { if (touchOf(event, sliderTouch)) { sliderTouch = null; held(false); } };
+            slider.addEventListener('touchend', sliderLetGo); slider.addEventListener('touchcancel', sliderLetGo);
+            // the mouse on the slider: the needle follows it directly too
+            slider.addEventListener('pointerdown', event => { if (event.pointerType !== 'touch') held(true); });
+            ['pointerup', 'pointercancel', 'change', 'blur'].forEach(name => slider.addEventListener(name, () => { if (sliderTouch === null && dialTouch === null && dialPointer === null) held(false); }));
 
             // Live share card: render the CURRENT report (pressure, title, code,
             // line) to an offscreen 1200x630 canvas and share it as a PNG file so
@@ -1083,12 +1223,13 @@
 
             function animate(time) {
                 const pressure = Number(slider.value) / 100;
+                gustKick *= 0.95;
                 ctx.clearRect(0, 0, width, height);
                 ctx.lineWidth = 0.7;
                 ctx.strokeStyle = `rgba(229, 217, 184, ${0.11 + pressure * 0.2})`;
 
                 for (const line of wind) {
-                    const speed = line.speed * (0.8 + pressure * 5.5);
+                    const speed = line.speed * (0.8 + pressure * 5.5) * (1 + gustKick);
                     line.x += speed + pointerX;
                     line.y += Math.sin(time * 0.0016 + line.phase) * (0.06 + pressure * 0.28) + pointerY * 0.12;
                     if (line.x - line.length > width) { line.x = -line.length; line.y = Math.random() * height; }
