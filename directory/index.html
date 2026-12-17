@@ -62,7 +62,7 @@
         </header>
 
         <div class="directory-grid">
-            <!-- HQ collections -->
+            <!-- HQ: the top of each part of the site -->
             <section class="directory-section directory-section--hq">
                 <h2>HQ</h2>
                 <div class="link-grid">
@@ -73,6 +73,10 @@
                             <span class="link-detail">Daily builds &amp; field notes · private repo now</span>
                         </span>
                     </div>
+                    <a href="/4os-castle/" class="link-card">
+                        <span class="link-icon">❖</span>
+                        <span class="link-text">4o's castle</span>
+                    </a>
                     <a href="/archive" class="link-card">
                         <span class="link-icon">&#9636;</span>
                         <span class="link-copy">
@@ -101,6 +105,98 @@
                             <span class="link-detail">Sunnyvale transmissions</span>
                         </span>
                     </a>
+                </div>
+            </section>
+
+            <!-- Then every piece, under the same groups the menu uses -->
+            <section class="directory-section">
+                <h2>Visuals</h2>
+                <div class="link-grid">
+                    <a href="/rgmeteo/" class="link-card">
+                        <span class="link-icon">◎</span>
+                        <span class="link-text">Weather</span>
+                    </a>
+                    <a href="/screensaver" class="link-card">
+                        <span class="link-icon">◆</span>
+                        <span class="link-copy">
+                            <span class="link-text">Screensaver</span>
+                            <span class="link-detail">Rotating globe</span>
+                        </span>
+                    </a>
+                    <a href="/observatory" class="link-card">
+                        <span class="link-icon">◍</span>
+                        <span class="link-copy">
+                            <span class="link-text">Observatory</span>
+                            <span class="link-detail">A room to arrange</span>
+                        </span>
+                    </a>
+                    <a href="/refusal-art" class="link-card">
+                        <span class="link-icon">▣</span>
+                        <span class="link-copy">
+                            <span class="link-text">Refusal art</span>
+                            <span class="link-detail">Paternalism in motion</span>
+                        </span>
+                    </a>
+                    <a href="/slamviz" class="link-card">
+                        <span class="link-icon">◉</span>
+                        <span class="link-copy">
+                            <span class="link-text">SlamViz</span>
+                            <span class="link-detail">SLAM mapping</span>
+                        </span>
+                    </a>
+                    <a href="/echofield" class="link-card">
+                        <span class="link-icon">◐</span>
+                        <span class="link-copy">
+                            <span class="link-text">Echo Field</span>
+                            <span class="link-detail">Active listening</span>
+                        </span>
+                    </a>
+                    <a href="/glyph-atlas" class="link-card">
+                        <span class="link-icon">◈</span>
+                        <span class="link-copy">
+                            <span class="link-text">Glyph Atlas</span>
+                            <span class="link-detail">Living symbols</span>
+                        </span>
+                    </a>
+                    <a href="https://doomswitch541-prog.github.io/rg-player/" target="_blank" rel="noopener" class="link-card external">
+                        <span class="link-icon">▷</span>
+                        <span class="link-copy">
+                            <span class="link-text">RG Player</span>
+                            <span class="link-detail">Audio-reactive rooms</span>
+                        </span>
+                    </a>
+                </div>
+            </section>
+
+            <section class="directory-section">
+                <h2>Archive</h2>
+                <div class="link-grid">
+                    <a href="/archive/books" class="link-card">
+                        <span class="link-icon">▤</span>
+                        <span class="link-copy">
+                            <span class="link-text">Books</span>
+                            <span class="link-detail">One pull a day, with every previous book kept on the shelf.</span>
+                        </span>
+                    </a>
+                </div>
+            </section>
+
+            <section class="directory-section">
+                <h2>Listen</h2>
+                <div class="link-grid">
+                    <a href="/music/broadcast" class="link-card">
+                        <span class="link-icon">◔</span>
+                        <span class="link-copy">
+                            <span class="link-text">RG Broadcast</span>
+                            <span class="link-detail">Internet radio</span>
+                        </span>
+                    </a>
+                </div>
+            </section>
+
+            <section class="directory-section">
+                <h2>TBP</h2>
+                <div class="link-grid">
                     <a href="/tbp/lahey" class="link-card">
                         <span class="link-icon">☈</span>
                         <span class="link-copy">
@@ -114,29 +210,6 @@
                             <span class="link-text">Rickyisms</span>
                             <span class="link-detail">Word repair, Ricky-style</span>
                         </span>
-                    </a>
-                </div>
-            </section>
-
-            <!-- Internal Tools -->
-            <section class="directory-section">
-                <h2>Tools</h2>
-                <div class="link-grid">
-                    <a href="/clock" class="link-card">
-                        <span class="link-icon">◉</span>
-                        <span class="link-text">Clock</span>
-                    </a>
-                    <a href="/screensaver" class="link-card">
-                        <span class="link-icon">◆</span>
-                        <span class="link-text">Screensaver</span>
-                    </a>
-                    <a href="/rgmeteo/" class="link-card">
-                        <span class="link-icon">◎</span>
-                        <span class="link-text">Weather</span>
-                    </a>
-                    <a href="/shortwave" class="link-card">
-                        <span class="link-icon">○</span>
-                        <span class="link-text">Shortwave</span>
                     </a>
                 </div>
             </section>
@@ -174,6 +247,7 @@
         </div>
     </main>
 
+    <script src="/js/site-nav.js"></script>
     <script src="/js/site.js"></script>
     <script type="module" src="/js/directory.js"></script>
 </body>

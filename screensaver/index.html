@@ -29,16 +29,15 @@
     --raccoon-gray: #696969;
   }
   html,body{height:100%;margin:0;background:#02060a;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#bff7ff;overflow:hidden}
-  .app{position:relative;width:100vw;height:100vh;touch-action:none}
+  .app{position:relative;width:100vw;height:100vh;height:100dvh;touch-action:none}
 
-  /* Globe container (behind HUD) */
+  /* Globe container (behind HUD). The canvas is the whole screen, so the stars, the
+     orbit rings and the satellites are never cut off at the edge of a square. Where
+     the globe sits and how big it is comes from placeGlobe() in the script: the
+     biggest circle that fits the room the HUD leaves. */
   #globe-wrap{
     position:absolute;
-    left:50%;
-    top:50%;
-    transform:translate(-50%,-50%);
-    width:740px;
-    height:740px;
+    inset:0;
     z-index:1;       /* behind HUD */
     pointer-events:auto; /* Enable interaction */
   }
@@ -49,6 +48,7 @@
   .hud {
     position:absolute; inset:0; z-index:50; pointer-events:none;
     -webkit-user-select:none; user-select:none;
+    transition:opacity 1.2s ease;
   }
 
   /* frame and title */
@@ -59,14 +59,14 @@
     border:1px solid rgba(64,200,255,0.03);
   }
   .title {
-    position:absolute; top:2.6%; left:50%; transform:translateX(-50%); z-index:60;
+    position:absolute; top:min(2.6%, 22px); left:50%; transform:translateX(-50%); z-index:60;
     padding:8px 22px; border-radius:8px; background:linear-gradient(180deg, rgba(2,12,18,0.6), rgba(2,8,12,0.3));
-    color:var(--accent); font-weight:800; letter-spacing:1.6px; pointer-events:none;
+    color:var(--accent); font-weight:800; letter-spacing:1.6px; pointer-events:none; white-space:nowrap;
   }
 
   /* SIDEs - clickable panels inside must accept pointer events */
   .side {
-    position:absolute; top:8%; bottom:12%; width:13%; display:flex; flex-direction:column; gap:14px;
+    position:absolute; top:max(8%, 70px); bottom:12%; width:max(13%, 178px); display:flex; flex-direction:column; gap:14px;
     padding:12px; pointer-events:none;
   }
   .left{ left:1.8%; }
@@ -90,7 +90,7 @@
 
   /* RADAR overlay — centered above globe */
   .radar-wrap{
-    position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:420px; height:420px; z-index:55; pointer-events:none;
+    position:absolute; left:var(--gx,50%); top:var(--gy,50%); transform:translate(-50%,-50%); width:var(--radar,420px); height:var(--radar,420px); z-index:55; pointer-events:none;
   }
   .radar {
     position:absolute; inset:0; border-radius:50%; border:2px solid rgba(60,220,255,0.06);
@@ -115,27 +115,17 @@
   .sitenav .navlink { pointer-events:auto; text-decoration:none; display:inline-flex; align-items:center; gap:7px; padding:7px 13px; border-radius:999px; font-size:12px; font-weight:700; letter-spacing:.08em; color:#bff7ff; background:rgba(4,12,18,0.72); border:1px solid rgba(60,220,255,0.14); backdrop-filter:blur(6px); transition:all .2s; }
   .sitenav .navlink:hover, .sitenav .navlink:focus-visible { color:#eafeff; border-color:var(--accent); background:rgba(10,26,36,0.9); outline:none; }
   .sitenav .navlink[aria-current="page"] { color:#001318; background:linear-gradient(90deg, rgba(60,220,255,0.9), rgba(60,220,255,0.55)); border-color:var(--accent); }
-  @media (max-width:480px){
-    /* The title wraps at this width and the HUD stacks, so the nav moves to a
-       bottom bar — clear of everything, thumb-reachable, and the shape a PWA
-       wants anyway. Sits above the panel row until that gets its own pass. */
-    .sitenav {
-      position:fixed; top:auto; bottom:0; gap:6px; padding:8px 8px calc(8px + env(safe-area-inset-bottom));
-      background:rgba(2,9,13,0.94); border-top:1px solid rgba(60,220,255,0.16); backdrop-filter:blur(10px);
-      flex-wrap:nowrap; justify-content:flex-start; overflow-x:auto; scrollbar-width:none;
-      z-index:120;
-    }
-    .sitenav::-webkit-scrollbar { display:none; }
-    .sitenav .navlink { padding:10px 14px; font-size:11px; }  /* ~40px tap target */
-  }
-
   /* popup panels */
-  .popup { position:absolute; top:18%; left:50%; transform:translateX(-50%) scale(.98); width:460px; padding:16px; border-radius:12px; background:rgba(8,18,26,0.82); border:1px solid rgba(60,220,255,0.06); box-shadow:0 20px 60px rgba(0,0,0,0.6); opacity:0; pointer-events:none; transition:all .22s ease; z-index:70; }
-  .popup.active{ opacity:1; pointer-events:auto; transform:translateX(-50%) scale(1); }
+  /* A panel rises from the tab row it belongs to, so the globe view it switches on stays in sight above it. */
+  .popup { position:absolute; top:auto; bottom:calc(var(--dock,80px) + 12px); left:50%; transform:translate(-50%,10px) scale(.98); transform-origin:50% 100%; width:460px; max-width:calc(100% - 16px); max-height:calc(100% - var(--dock,80px) - 84px); overflow-y:auto; box-sizing:border-box; padding:16px; border-radius:12px; background:rgba(8,18,26,0.86); border:1px solid rgba(60,220,255,0.12); box-shadow:0 20px 60px rgba(0,0,0,0.6); backdrop-filter:blur(8px); opacity:0; visibility:hidden; pointer-events:none; transition:opacity .22s ease, transform .22s ease, visibility .22s; z-index:70; scrollbar-width:thin; scrollbar-color:rgba(60,220,255,0.25) transparent; }
+  .popup.active{ opacity:1; visibility:visible; pointer-events:auto; transform:translate(-50%,0) scale(1); }
+  .popup h3 { font-size:15px; letter-spacing:.12em; padding-right:34px; }
+  .popup p { font-size:13px; line-height:1.45; margin:8px 0 0; }
 
   /* right radial gauge canvas fix */
   .radial { width:110px; height:110px; border-radius:50%; position:relative; display:flex; align-items:center; justify-content:center; background:linear-gradient(180deg,#021217,#03161a); border:1px solid rgba(255,60,60,0.06) }
   .radial .val { position:absolute; font-weight:800; color:#ff6b7f; font-size:18px }
+  .radial canvas { width:100%; height:100%; display:block; }
 
   /* close button for popups */
   .close-btn { position:absolute; top:8px; right:8px; width:24px; height:24px; background:rgba(255,255,255,0.1); border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; transition: background 0.2s; }
@@ -291,103 +281,195 @@
     transform: rotate(-45deg);
   }
 
+  /* ---- Settings panel: its rows, its three switches, its readouts ---- */
+  .settings-content { margin-top:14px; display:flex; flex-direction:column; gap:14px; }
+  .setting-group { display:flex; flex-direction:column; gap:9px; padding-top:13px; border-top:1px solid rgba(60,220,255,0.09); }
+  .setting-group:first-child { border-top:0; padding-top:0; }
+  .setting-label { font-size:11px; font-weight:800; letter-spacing:.16em; color:var(--accent); }
+  .setting-control { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .setting-slider { flex:1 1 140px; min-width:0; height:22px; margin:0; background:transparent; accent-color:var(--accent); cursor:pointer; -webkit-appearance:none; appearance:none; }
+  .setting-slider::-webkit-slider-runnable-track { height:6px; border-radius:6px; background:linear-gradient(90deg, rgba(54,230,255,0.5), rgba(107,244,201,0.35)); }
+  .setting-slider::-moz-range-track { height:6px; border-radius:6px; background:rgba(255,255,255,0.06); }
+  .setting-slider::-moz-range-progress { height:6px; border-radius:6px; background:linear-gradient(90deg,var(--accent),var(--accent2)); }
+  .setting-slider::-webkit-slider-thumb { -webkit-appearance:none; width:18px; height:18px; margin-top:-6px; border-radius:50%; background:#dffbff; border:2px solid var(--accent); box-shadow:0 0 12px rgba(54,230,255,0.55); }
+  .setting-slider::-moz-range-thumb { width:14px; height:14px; border-radius:50%; background:#dffbff; border:2px solid var(--accent); box-shadow:0 0 12px rgba(54,230,255,0.55); }
+  .setting-value { min-width:46px; text-align:right; font-size:13px; font-weight:800; color:#9ff3ff; font-variant-numeric:tabular-nums; }
+  .setting-toggle { flex:1; display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:28px; }
+  .toggle-switch { position:relative; flex:0 0 auto; width:44px; height:24px; border-radius:999px; background:rgba(255,255,255,0.05); border:1px solid rgba(60,220,255,0.16); cursor:pointer; transition:background .2s, border-color .2s; }
+  .toggle-slider { position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#4f7480; transition:transform .2s cubic-bezier(.2,.9,.3,1), background .2s, box-shadow .2s; }
+  .toggle-switch.active { background:linear-gradient(90deg, rgba(54,230,255,0.32), rgba(107,244,201,0.22)); border-color:var(--accent); }
+  .toggle-switch.active .toggle-slider { transform:translateX(20px); background:#dffbff; box-shadow:0 0 12px rgba(54,230,255,0.7); }
+  .stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:7px 18px; }
+  .stat-item { display:flex; justify-content:space-between; align-items:baseline; font-size:12px; padding-bottom:5px; border-bottom:1px dotted rgba(60,220,255,0.12); }
+  .stat-label { color:#9fefffcc; }
+  .stat-value { color:var(--accent2); font-weight:800; font-variant-numeric:tabular-nums; }
+  button.btn { font-family:inherit; }
+  #network-log:empty { display:none; }
+  #network-log div { padding:1px 0; color:#9ff3ff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #network-log div span { color:#6bf4c9; margin-right:8px; font-variant-numeric:tabular-nums; }
+
+  /* Anything that can be pressed shows where the keyboard is. */
+  .btn:focus-visible, .toggle-switch:focus-visible, .close-btn:focus-visible, .setting-slider:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+
+  /* ---- The site menu: the same corner button and slide-out drawer as the rest of RG HQ,
+     built by /js/site-nav.js from the one shared list of links, in this console's own glass. ---- */
+  .nav-menu-btn { position:fixed; top:calc(12px + env(safe-area-inset-top)); left:calc(14px + env(safe-area-inset-left)); z-index:1100; width:44px; height:44px; display:inline-flex; align-items:center; justify-content:center; padding:0; background:rgba(4,12,18,0.72); border:1px solid rgba(60,220,255,0.18); border-radius:999px; backdrop-filter:blur(6px); box-shadow:0 4px 30px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.05); cursor:pointer; transition:background .15s ease, border-color .15s ease, opacity .3s ease; }
+  .nav-menu-btn .bars { display:flex; flex-direction:column; gap:4px; width:17px; }
+  .nav-menu-btn .bars span { height:1.5px; width:100%; background:#bff7ff; border-radius:1px; }
+  .nav-menu-btn:hover { border-color:var(--accent); background:rgba(10,26,36,0.9); }
+  body.nav-open .nav-menu-btn { opacity:0; pointer-events:none; }
+  .nav-scrim { position:fixed; inset:0; z-index:1090; background:rgba(0,0,0,0.5); backdrop-filter:blur(2px); opacity:0; visibility:hidden; transition:opacity .3s ease, visibility .3s ease; }
+  body.nav-open .nav-scrim { opacity:1; visibility:visible; }
+  .nav-drawer { position:fixed; top:0; left:0; height:100vh; height:100dvh; z-index:1095; width:min(320px, 82vw); box-sizing:border-box; display:flex; flex-direction:column; padding:28px 22px 22px; padding-top:max(28px, env(safe-area-inset-top)); padding-bottom:max(22px, env(safe-area-inset-bottom)); background:rgba(3,10,15,0.95); backdrop-filter:blur(8px) saturate(130%); border-right:1px solid rgba(60,220,255,0.16); box-shadow:30px 0 80px rgba(0,0,0,0.5); transform:translateX(-100%); visibility:hidden; transition:transform 420ms cubic-bezier(0.22,1,0.36,1), visibility 420ms; overflow:hidden; overscroll-behavior:contain; touch-action:pan-y; }
+  body.nav-open .nav-drawer { transform:translateX(0); visibility:visible; }
+  .nav-drawer-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:22px; }
+  .nav-drawer-brand { font-size:12px; font-weight:800; letter-spacing:.28em; text-transform:uppercase; color:var(--accent); }
+  .nav-drawer-close { width:44px; height:44px; display:inline-flex; align-items:center; justify-content:center; font-size:22px; line-height:1; color:#9ff3ff; background:none; border:none; border-radius:999px; cursor:pointer; transition:color .15s ease, background .15s ease; }
+  .nav-drawer-links { display:flex; flex:1; min-height:0; flex-direction:column; gap:14px; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; scrollbar-width:thin; scrollbar-color:rgba(60,220,255,0.25) transparent; padding:0 4px 12px 0; }
+  .nav-drawer-group { min-width:0; }
+  .nav-drawer-cat { width:100%; display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:12px; padding:13px 12px 13px 18px; background:none; border:0; border-radius:10px; cursor:pointer; color:#9fefffcc; font-family:ui-monospace,'JetBrains Mono',Consolas,monospace; font-size:11.5px; font-weight:400; letter-spacing:.18em; text-transform:uppercase; text-align:left; transition:color .15s ease, background .15s ease; }
+  .nav-drawer-cat-rule { height:1px; background:rgba(60,220,255,0.14); }
+  .nav-drawer-cat-chevron { color:#6fa9b5; font-size:18px; line-height:1; transition:transform .3s ease, color .15s ease; }
+  .nav-drawer-group.is-open > .nav-drawer-cat { color:#eafeff; }
+  .nav-drawer-cat[aria-expanded="true"] .nav-drawer-cat-chevron { transform:rotate(90deg); color:var(--accent); }
+  .nav-drawer-sub { display:grid; grid-template-rows:0fr; transition:grid-template-rows .3s ease; }
+  .nav-drawer-sub.open { grid-template-rows:1fr; }
+  .nav-drawer-sub-inner { overflow:hidden; display:flex; flex-direction:column; gap:2px; margin:2px 0 4px 27px; padding-left:11px; border-left:1px solid rgba(60,220,255,0.14); }
+  .nav-drawer-links a { position:relative; display:flex; align-items:center; justify-content:space-between; padding:13px 14px 13px 18px; border-radius:10px; text-decoration:none; color:#bff7ffcc; font-size:16px; font-weight:400; transition:color .15s ease, background .15s ease; }
+  .nav-drawer-links a[aria-current="page"] { color:var(--accent); }
+  .nav-drawer-links a[aria-current="page"]::before { content:''; position:absolute; left:4px; top:50%; width:5px; height:5px; border-radius:50%; background:var(--accent); box-shadow:0 0 10px rgba(54,230,255,0.6); transform:translateY(-50%); }
+  .nav-drawer-arrow { color:#6fa9b5; font-size:19px; opacity:.35; transition:opacity .15s ease, transform .15s ease; }
+  .nav-drawer-private { display:flex; align-items:baseline; gap:.2em; padding:13px 14px 13px 18px; font-size:16px; color:#9fefff; opacity:.42; cursor:default; }
+  .private-note { margin-left:.45em; font-size:.68em; letter-spacing:.08em; text-transform:uppercase; }
+  .nav-drawer-links a:focus-visible, .nav-drawer-cat:focus-visible, .nav-drawer-close:focus-visible, .nav-menu-btn:focus-visible { outline:1px solid var(--accent); outline-offset:3px; }
+  @media (hover:hover) and (pointer:fine) {
+    .nav-drawer-close:hover { color:#eafeff; background:rgba(60,220,255,0.1); }
+    .nav-drawer-links a:hover, .nav-drawer-cat:hover { color:#eafeff; background:rgba(60,220,255,0.07); }
+    .nav-drawer-links a:hover .nav-drawer-arrow { opacity:1; transform:translateX(2px); }
+  }
+
+  /* ---- Left alone for a minute, the console steps back and the globe has the screen.
+     Any touch, key or mouse move brings it all back. ---- */
+  .app.idle .hud { opacity:0; }
+  .app.idle .hud, .app.idle .hud * { pointer-events:none !important; }
+  .app.idle, .app.idle canvas#globe { cursor:none; }
+  .nav-menu-btn.idle { opacity:0; pointer-events:none; transition:opacity 1.2s ease; }
+
+  /* ---- Screens ---- */
   /* responsive - keep HUD visible on all sizes */
   @media (max-width:1100px){
-    #globe-wrap{ width:520px; height:520px; }
-    .side{ 
-      width:18%; /* Make panels wider on smaller screens */
+    .side{
+      width:max(18%, 150px); /* Make panels wider on smaller screens */
       padding:8px;
       gap:10px;
+      top:max(8%, 112px);   /* under the row of quick links */
     }
     .panel { padding:8px; }
     .frame{ left:4%; right:4%; top:4%; bottom:8%; }
     .bottom { left:6%; right:6%; bottom:2%; gap:6px; }
     .btn { padding:6px 10px; font-size:12px; }
-    .radar-wrap { width:320px; height:320px; }
-  }
-
-  @media (max-width:768px){
-    #globe-wrap{ width:400px; height:400px; }
-    .side{ 
-      width:22%; 
-      padding:6px;
-      gap:8px;
-    }
-    .panel { padding:6px; }
-    .ring { width:40px; height:40px; }
-    .radial { width:80px; height:80px; }
-    .radial .val { font-size:14px; }
-    .radar-wrap { width:240px; height:240px; }
-    .popup { width:90%; max-width:400px; }
-    .bottom { gap:4px; }
-    .btn { padding:5px 8px; font-size:11px; }
-  }
-
-  @media (max-width:480px){
-    #globe-wrap{ width:300px; height:300px; }
-    /* 25% is ~97px at 390 — not enough for a ring plus "NEURAL INPUT" beside
-       it, so the labels clipped. The rails float over the globe anyway. */
-    .side{
-      width:33%;
-      padding:4px;
-      gap:6px;
-      bottom:22%;   /* clear the fixed button strip and site nav */
-    }
-    .panel { padding:4px; }
-    /* 32px was too tight for the 12px ring labels — "Rx/g" wrapped mid-word. */
-    .ring { width:40px; height:40px; flex:0 0 40px; }
-    .ring > div { white-space:nowrap; }
-    .small { font-size:9px; }
-    .label { font-size:10px; }
-    .radial { width:60px; height:60px; }
-    .radial .val { font-size:12px; }
-    .radar-wrap { width:180px; height:180px; }
-
-    /* Seven buttons wrap to three rows at 390px and eat the view. One
-       scrollable strip keeps every button reachable and one row tall.
-       It sits above the site nav rather than on top of it. */
-    .bottom {
-      position:fixed; left:0; right:0; top:auto;
-      bottom:calc(52px + env(safe-area-inset-bottom));  /* clear of .sitenav */
-      z-index:110;
-      flex-wrap:nowrap; justify-content:flex-start;
-      gap:6px; padding:6px 10px;
-      overflow-x:auto; overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch;
-      scrollbar-width:none;
-    }
-    .bottom::-webkit-scrollbar { display:none; }
-    .btn { flex:0 0 auto; padding:9px 12px; font-size:11px; }  /* ~36px tap target */
   }
 
   /* Large screen adjustments */
-  @media (min-width:1400px){
-    #globe-wrap{ 
-      width:900px; 
-      height:900px; 
-    }
+  @media (min-width:1400px){ .side { width: 12%; } }
+  @media (min-width:1800px){ .side { width: 11%; } }
+  @media (min-width:2400px){ .side { width: 10%; } }
+
+  /* Upright screens (a phone, a tablet held upright, a tall window): the HUD takes the four
+     corners and the globe takes the middle. Top corners: the two instrument panels. Bottom
+     corners: the two small readouts. The tabs, and the quick links when a row of them fits,
+     dock along the bottom. */
+  @media (max-aspect-ratio:1/1){
+    .title { top:calc(14px + env(safe-area-inset-top)); padding:7px 16px; font-size:15px; }
+    .frame { display:none; }
     .side {
-      width: 12%;
+      top:calc(66px + env(safe-area-inset-top)); bottom:calc(var(--dock,120px) + 10px);
+      width:min(46%, 236px); padding:0; gap:8px; justify-content:space-between;
     }
+    .left { left:calc(8px + env(safe-area-inset-left)); }
+    .right { right:calc(8px + env(safe-area-inset-right)); }
+    .right .panel:first-child { align-self:stretch; }   /* the two instrument panels match */
+    .left .panel:last-child { align-self:flex-start; }
+    .right .panel:last-child { align-self:flex-end; }
+    .side .panel:last-child { padding:8px 14px; }
+    .panel { padding:10px; }
+    .bottom {
+      position:fixed; left:0; right:0; top:auto; bottom:var(--nav-h,0px); z-index:110;
+      gap:6px; padding:8px 10px; flex-wrap:nowrap;
+      background:rgba(2,9,13,0.9); border-top:1px solid rgba(60,220,255,0.14); backdrop-filter:blur(8px);
+    }
+    .sitenav {
+      position:fixed; top:auto; bottom:0; flex-wrap:nowrap; z-index:120;
+      padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+      background:rgba(2,9,13,0.94); border-top:1px solid rgba(60,220,255,0.08); backdrop-filter:blur(8px);
+    }
+    .btn { padding:9px 12px; font-size:12px; white-space:nowrap; }
   }
 
-  @media (min-width:1800px){
-    #globe-wrap{ 
-      width:1000px; 
-      height:1000px; 
+  /* A phone held upright: the six tabs make a keypad of two rows, every one in reach and
+     none off the edge. The quick links fold into the menu button, which holds them all. */
+  @media (max-aspect-ratio:1/1) and (max-width:600px){
+    .sitenav { display:none; }
+    .title { font-size:14px; padding:6px 14px; letter-spacing:1.4px; }
+    .side { top:calc(62px + env(safe-area-inset-top)); }
+    .bottom {
+      display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; bottom:0;
+      padding:8px 8px calc(8px + env(safe-area-inset-bottom));
     }
-    .side {
-      width: 11%;
-    }
+    .btn { text-align:center; padding:12px 4px; font-size:11.5px; }
+    .panel { padding:8px; }
+    .gauge-row { gap:8px; }
+    .ring { width:38px; height:38px; flex:0 0 38px; }
+    .ring > div { white-space:nowrap; font-size:11px !important; }
+    .small { font-size:9.5px; }
+    .label { font-size:11px; }
+    .bars { gap:6px; margin-top:6px; }
+    .bar { height:6px; }
+    .radial { width:64px; height:64px; }
+    .radial .val { font-size:13px; }
+    .popup { padding:14px; }
+    /* An alert drops in over the title bar, whole, and lifts away again. */
+    .alert-container { top:calc(8px + env(safe-area-inset-top)); left:calc(66px + env(safe-area-inset-left)); right:8px; }
+    .alert { max-width:none; transform:translateY(-140%); }
+    .alert.show { transform:translateY(0); }
   }
 
-  @media (min-width:2400px){
-    #globe-wrap{ 
-      width:1200px; 
-      height:1200px; 
-    }
-    .side {
-      width: 10%;
-    }
+  /* A short phone held upright: the two instrument panels tighten so the globe keeps its size. */
+  @media (max-aspect-ratio:1/1) and (max-width:600px) and (max-height:720px){
+    .side { top:calc(58px + env(safe-area-inset-top)); }
+    .panel { padding:7px; }
+    .panel > div[style="height:12px"], .panel > div[style="height:10px"] { height:4px !important; }
+    .ring { width:32px; height:32px; flex:0 0 32px; }
+    .bars { gap:4px; margin-top:4px; }
+    .bar { height:5px; }
+    .radial { width:52px; height:52px; }
+    .radial .val { font-size:12px; }
+  }
+
+  /* A phone on its side: little height, so the quick links fold into the menu button and
+     the panels tighten. */
+  @media (max-height:520px) and (min-aspect-ratio:1/1){
+    .sitenav { display:none; }
+    .frame { display:none; }
+    .title { top:8px; padding:5px 14px; font-size:13px; }
+    .side { top:60px; bottom:52px; width:max(20%, 170px); padding:0 8px; gap:6px; }
+    .panel { padding:7px; }
+    .panel > div[style="height:12px"], .panel > div[style="height:10px"] { height:5px !important; }
+    .ring { width:34px; height:34px; flex:0 0 34px; }
+    .ring > div { white-space:nowrap; font-size:11px !important; }
+    .small { font-size:9.5px; }
+    .label { font-size:11px; }
+    .bars { gap:5px; margin-top:5px; }
+    .bar { height:5px; }
+    .radial { width:56px; height:56px; }
+    .radial .val { font-size:12px; }
+    .bottom { left:0; right:0; bottom:8px; gap:6px; flex-wrap:nowrap; }
+    .btn { padding:7px 10px; font-size:11px; white-space:nowrap; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .raccoon-display.active, .raccoon-operation.active { animation:none; }
+    .hud, .popup, .alert, .nav-drawer, .nav-menu-btn.idle { transition-duration:.01s; }
   }
 </style>
 </head>
@@ -509,7 +591,6 @@
 
       <!-- bottom controls -->
       <div class="bottom">
-        <a href="/" class="btn">HOME</a>
         <div class="btn" data-panel="thermal" data-key="1">THERMAL</div>
         <div class="btn" data-panel="atmos" data-key="2">ATMOS</div>
         <div class="btn" data-panel="struct" data-key="3">STRUCTURE</div>
@@ -698,9 +779,12 @@
 <script src="/assets/vendor/three/OrbitControls.js"></script>
 <script src="/assets/vendor/three/EffectComposer.js"></script>
 <script src="/assets/vendor/three/RenderPass.js"></script>
+<script src="/assets/vendor/three/ShaderPass.js"></script>
 <script src="/assets/vendor/three/UnrealBloomPass.js"></script>
 <script src="/assets/vendor/three/LuminosityHighPassShader.js"></script>
 <script src="/assets/vendor/three/CopyShader.js"></script>
+<!-- The site's one list of links and its corner menu (shared with every other RG HQ page). -->
+<script src="/js/site-nav.js"></script>
 
 <script>
 // Initialize Three.js scene
@@ -722,6 +806,56 @@ let frameCount = 0;
 
 // Alert counter
 let alertCount = 0;
+
+// Settings switches, and what the page is doing right now
+let bloomOn = true;          // BLOOM EFFECT
+let linesOn = true;          // CONNECTION LINES
+let isIdle = false;          // nobody has touched anything for a while
+let cameraLean = null;       // the small lean the camera takes toward the mouse
+let setView = function(){};  // set once the scene is up: which of the five views the globe shows
+let placeGlobe = function(){};
+let setIdle = function(){};
+
+// The map: Natural Earth coastlines, lakes and country lines (public domain), asked for once at load.
+// If it can't be had (offline, a slow line), the globe falls back to the hand-drawn continents further down.
+const earthMap = Promise.race([
+  fetch('/assets/geo/earth.json').then(r => r.ok ? r.json() : null).catch(() => null),
+  new Promise(done => setTimeout(() => done(null), 4000))
+]);
+
+// A place on the globe, in the earth's own frame: the same sums the hotspots have always used.
+function placeOnGlobe(lat, lon, radius){
+  const phi = (90 - lat) * (Math.PI / 180);
+  const theta = (lon + 180) * (Math.PI / 180);
+  return new THREE.Vector3(
+    -(radius * Math.sin(phi) * Math.cos(theta)),
+    radius * Math.cos(phi),
+    radius * Math.sin(phi) * Math.sin(theta)
+  );
+}
+
+// Where the sun stands over the earth this minute (UTC), as a direction in the earth's own frame.
+// Good to about a degree: enough that the lit half of the globe is the half that's in daylight right now.
+function sunOverEarth(){
+  const d = new Date();
+  const day = (d - Date.UTC(d.getUTCFullYear(), 0, 0)) / 864e5;
+  const b = 2 * Math.PI * (day - 81) / 365;
+  const tilt = 23.44 * Math.sin(b);                                                   // how far north of the equator
+  const ahead = 9.87 * Math.sin(2 * b) - 7.53 * Math.cos(b) - 1.5 * Math.sin(b);      // minutes the sun runs ahead of the clock
+  const hours = d.getUTCHours() + d.getUTCMinutes() / 60 + d.getUTCSeconds() / 3600;
+  return placeOnGlobe(tilt, -15 * (hours - 12 + ahead / 60), 1);
+}
+
+// More of the world's big cities, for the night lights only (no marker, no name): [lat, lon, weight]
+const LIGHT_SPOTS = [
+  [28.61,77.21,3],[22.57,88.36,2],[31.23,121.47,3],[23.13,113.26,3],[-6.21,106.85,3],[14.60,120.98,2],
+  [13.76,100.50,2],[24.86,67.01,2],[41.01,28.98,2],[35.69,51.39,2],[19.43,-99.13,3],[4.71,-74.07,1],
+  [-22.91,-43.17,2],[-33.45,-70.67,1],[43.65,-79.38,2],[29.76,-95.37,2],[40.42,-3.70,2],[-4.44,15.27,1],
+  [34.69,135.50,2],[23.81,90.41,2],[12.97,77.59,2],[30.57,104.07,2],[50.45,30.52,1],[52.23,21.01,1],
+  [59.33,18.07,1],[45.46,9.19,2],[51.92,4.48,2],[33.69,73.05,1],[21.03,105.85,1],[10.82,106.63,2],
+  [3.14,101.69,1],[-37.81,144.96,1],[45.50,-73.57,1],[38.91,-77.04,2],[-12.97,-38.50,1],[9.03,38.74,1],
+  [33.57,-7.59,1],[24.71,46.68,1],[32.09,34.78,1],[41.30,69.24,1]
+];
 
 // Location data with expanded US locations
 const locationData = [
@@ -785,7 +919,7 @@ const alertMessages = [
   { icon: "🌙", title: "Night Ops", message: "Optimal conditions for nocturnal activities" }
 ];
 
-function initScene() {
+function initScene(map) {
   // Check if Three.js loaded properly
   if(typeof THREE === 'undefined') {
     console.error('Three.js failed to load');
@@ -797,7 +931,8 @@ function initScene() {
      --------------------------- */
   const canvas = document.getElementById('globe');
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  let pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+  renderer.setPixelRatio(pixelRatio);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.9;
@@ -813,14 +948,106 @@ function initScene() {
   /* ---------------------------
      Controls
      --------------------------- */
-  if(typeof OrbitControls !== 'undefined') {
-    controls = new OrbitControls(camera, renderer.domElement);
+  // (the vendored add-ons register themselves on THREE: THREE.OrbitControls, THREE.EffectComposer)
+  if(typeof THREE.OrbitControls !== 'undefined') {
+    controls = new THREE.OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.05;
     controls.minDistance = 200;
     controls.maxDistance = 500;
     controls.enablePan = false;
+    controls.rotateSpeed = 0.55;
+    controls.zoomSpeed = 0.7;
+    controls.autoRotateSpeed = 0.3;   // the slow drift it takes when the page is left alone
   }
+
+  /* ---------------------------
+     Where the globe sits
+     --------------------------- */
+  // The canvas is the whole screen. The globe is fitted into the room the HUD leaves: the biggest
+  // circle that clears the title, the panels, the tabs and the quick links, as near the middle of the
+  // screen as that allows. The camera keeps the lens the globe was made with (32 degrees from 360 away,
+  // the lens the fit is worked out for) and its window is slid so the globe lands on that spot.
+  const app = document.getElementById('app');
+  const LOOKS = Math.tan(Math.asin(97.2 / 360));   // how wide the globe (out to its clouds) looks from 360 away
+  let viewW = 1, viewH = 1;
+  const spot = { x: 0, y: 0, d: 0, set: false };   // where the globe is now, in CSS px: centre and width
+  const goal = { x: 0, y: 0, d: 0 };               // where it is heading
+  let spotRate = 6;
+  const upright = () => window.matchMedia('(max-aspect-ratio:1/1)').matches;
+
+  function roomForGlobe(){
+    const W = viewW, H = viewH, rects = [];
+    const add = (el, pad) => {
+      if(!el) return;
+      const r = el.getBoundingClientRect();
+      if(r.width > 0 && r.height > 0) rects.push([r.left - pad, r.top - pad, r.right + pad, r.bottom + pad]);
+    };
+    add(document.querySelector('.title'), 8);
+    add(document.querySelector('.nav-menu-btn'), 6);
+    // (on an upright screen the two small readouts in the bottom corners are glass over the globe's edge, not walls)
+    document.querySelectorAll(upright() ? '.side .panel:first-child' : '.side .panel').forEach(el => add(el, 10));
+    // a docked bar is one solid thing; a free row of buttons is only its buttons
+    ['.bottom', '.sitenav'].forEach(sel => {
+      const bar = document.querySelector(sel);
+      if(!bar) return;
+      if(getComputedStyle(bar).position === 'fixed') add(bar, 8);
+      else [...bar.children].forEach(el => add(el, 10));
+    });
+
+    const fit = () => {
+      const clear = (cx, cy, r) => !rects.some(q => {
+        const dx = cx - Math.max(q[0], Math.min(cx, q[2]));
+        const dy = cy - Math.max(q[1], Math.min(cy, q[3]));
+        return dx * dx + dy * dy < r * r;
+      });
+      const cx = W / 2;
+      let lo = 24, hi = Math.min(W / 2 - 6, H / 2 - 6), best = { x: cx, y: H / 2, d: 48 };
+      for(let i = 0; i < 11; i++){
+        const r = (lo + hi) / 2;
+        let at = null, off = Infinity;
+        for(let cy = r + 6; cy <= H - r - 6; cy += 2){
+          const o = Math.abs(cy - H / 2);
+          if(o < off && clear(cx, cy, r)) { at = cy; off = o; }
+        }
+        if(at === null) hi = r; else { lo = r; best = { x: cx, y: at, d: r * 2 }; }
+      }
+      return best;
+    };
+    const open = fit();
+    // On an upright screen an open panel moves the globe up out of its way, as long as that leaves
+    // the globe a fair size. A tall panel (Settings) just sits over it.
+    const panel = upright() && document.querySelector('.popup.active');
+    if(!panel) return open;
+    add(panel, 10);
+    const beside = fit();
+    return beside.d >= open.d * 0.42 ? beside : open;
+  }
+
+  function showGlobeAtSpot(){
+    camera.aspect = viewW / viewH;
+    camera.fov = Math.min(130, THREE.MathUtils.radToDeg(2 * Math.atan(LOOKS * viewH / Math.max(40, spot.d))));
+    camera.setViewOffset(viewW, viewH, viewW / 2 - spot.x, viewH / 2 - spot.y, viewW, viewH);
+    app.style.setProperty('--gx', spot.x.toFixed(1) + 'px');
+    app.style.setProperty('--gy', spot.y.toFixed(1) + 'px');
+    app.style.setProperty('--radar', (spot.d * 0.58).toFixed(1) + 'px');
+  }
+
+  // now = true puts the globe there at once; otherwise it glides.
+  placeGlobe = function(now){
+    // the dock along the bottom: how tall the quick links are when they sit there, and where the tabs start
+    const nav = document.querySelector('.sitenav'), tabsBar = document.querySelector('.bottom');
+    const docked = nav && getComputedStyle(nav).position === 'fixed' && nav.offsetHeight > 0;
+    app.style.setProperty('--nav-h', (docked ? nav.offsetHeight : 0) + 'px');
+    if(tabsBar) app.style.setProperty('--dock', Math.round(viewH - tabsBar.getBoundingClientRect().top) + 'px');
+
+    const g = isIdle
+      ? { x: viewW / 2, y: viewH / 2, d: Math.min(viewW - 24, viewH * 0.82) }   // left alone, the globe takes the middle of the screen
+      : roomForGlobe();
+    goal.x = g.x; goal.y = g.y; goal.d = g.d;
+    if(now || !spot.set){ spot.x = g.x; spot.y = g.y; spot.d = g.d; spot.set = true; }
+    showGlobeAtSpot();
+  };
 
   /* ---------------------------
      Resize helper
@@ -829,34 +1056,38 @@ function initScene() {
     const wrap = document.getElementById('globe-wrap');
     const w = Math.max(200, Math.floor(wrap.clientWidth));
     const h = Math.max(200, Math.floor(wrap.clientHeight));
+    // never more than about five million pixels a frame, so a very large screen stays smooth
+    const ratio = Math.min(pixelRatio, Math.sqrt(5e6 / (w * h)));
+    renderer.setPixelRatio(ratio);
     renderer.setSize(w, h, false);
-    if(composer) composer.setSize(w, h);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
+    if(composer) { composer.setPixelRatio(ratio); composer.setSize(w, h); }
+    viewW = w; viewH = h;
+    placeGlobe(true);
   }
   window.addEventListener('resize', resizeGlobe, { passive:true });
 
   /* ---------------------------
      Postprocessing (Bloom)
      --------------------------- */
-  if(typeof EffectComposer !== 'undefined') {
-    composer = new EffectComposer(renderer);
-    const renderPass = new RenderPass(scene, camera);
+  if(typeof THREE.EffectComposer !== 'undefined' && typeof THREE.ShaderPass !== 'undefined') {
+    composer = new THREE.EffectComposer(renderer);
+    const renderPass = new THREE.RenderPass(scene, camera);
     composer.addPass(renderPass);
-    const bloomPass = new UnrealBloomPass(new THREE.Vector2(800,800), 0.9, 0.35, 0.9);
-    bloomPass.threshold = 0.18;
+    const bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(800,800), 0.55, 0.45, 0.9);
+    bloomPass.threshold = 0.62;
     composer.addPass(bloomPass);
   }
 
   /* ---------------------------
      Lighting - Sun for day/night cycle
      --------------------------- */
-  sun = new THREE.DirectionalLight(0xffffff, 2.0);
+  sun = new THREE.DirectionalLight(0xffffff, 1.7);
   sun.position.set(200, 0, 0);
   scene.add(sun);
   
   // Add ambient light for dark side
-  scene.add(new THREE.AmbientLight(0x0d2a34, 0.2));
+  const nightFill = new THREE.AmbientLight(0xbfe2ff, 0.52);
+  scene.add(nightFill);
 
   /* ---------------------------
      Particle Starfield
@@ -909,6 +1140,116 @@ function initScene() {
   }
 
   /* ---------------------------
+     The real earth, from the map file: true coastlines, lakes, ice where there is ice.
+     Same sea and the same greens as the hand-drawn one below, which stays as the fallback.
+     --------------------------- */
+  // The map's rings are steps between points, in hundredths of a degree. This lays them out flat
+  // (longitude across, latitude down) as one path a canvas can fill or stroke.
+  function ringsPath(rings, w, h, closed){
+    const path = new Path2D(), kx = w / 360, ky = h / 180, sc = map.scale;
+    for(const a of rings){
+      let x = a[0], y = a[1];
+      path.moveTo((x / sc + 180) * kx, (90 - y / sc) * ky);
+      for(let i = 2; i < a.length; i += 2){
+        x += a[i]; y += a[i + 1];
+        path.lineTo((x / sc + 180) * kx, (90 - y / sc) * ky);
+      }
+      if(closed) path.closePath();
+    }
+    return path;
+  }
+
+  // Land or not, for every cell of a w by h grid (null without the map). The night lights and the
+  // heat view ask this.
+  function landPixels(w, h){
+    if(!map) return null;
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fill(ringsPath(map.land, w, h, true));
+    ctx.fillStyle = '#000'; ctx.fill(ringsPath(map.lakes, w, h, true));
+    const d = ctx.getImageData(0, 0, w, h).data, out = new Uint8Array(w * h);
+    for(let i = 0; i < out.length; i++) out[i] = d[i * 4];
+    return out;
+  }
+
+  function drawRealEarth(ctx, w, h){
+    const land = ringsPath(map.land, w, h, true);
+    const lakes = ringsPath(map.lakes, w, h, true);
+    const u = w / 2048;   // line weights below are for a 2048-wide drawing
+    const at = (lat, lon) => [((lon + 180) / 360) * w, ((90 - lat) / 180) * h];
+
+    // shallow water along every coast, then the land itself in the page's green
+    ctx.save();
+    ctx.shadowColor = 'rgba(64,150,180,0.6)';
+    ctx.shadowBlur = 9 * u;
+    ctx.fillStyle = '#4a7c59';
+    ctx.fill(land);
+    ctx.restore();
+
+    // inside the land only: dry country, deep forest, cold country, ice
+    ctx.save();
+    ctx.clip(land);
+    const patch = (lat, lon, acrossLon, acrossLat, rgb, strength) => {
+      const [x, y] = at(lat, lon), rx = acrossLon / 360 * w, ry = acrossLat / 180 * h;
+      ctx.save();
+      ctx.translate(x, y); ctx.scale(1, ry / rx);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+      g.addColorStop(0, `rgba(${rgb},${strength})`);
+      g.addColorStop(0.55, `rgba(${rgb},${strength * 0.8})`);
+      g.addColorStop(1, `rgba(${rgb},0)`);
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    };
+    const SAND = '176,150,98', FOREST = '34,86,54';
+    [[23,8,30,9.5],[20,27,14,8],[24,46,11,8.5],[31,58,9,6],[41,62,13,5],[42,98,20,6],[-23,20,7,6],
+     [-25,132,15,8.5],[-23,-69.5,2.6,7],[-43,-68.5,4,8],[31,-110,8,5.5],[27,70,5,3.5]]
+      .forEach(([la, lo, a, b]) => patch(la, lo, a, b, SAND, 0.62));
+    [[-4,-62,15,9],[0,21,10,6.5],[1,112,17,7.5],[-5,141,6,4],[16,-90,6,4]]
+      .forEach(([la, lo, a, b]) => patch(la, lo, a, b, FOREST, 0.55));
+    // the far north goes pale, then white
+    const [, y58] = at(58, 0), [, y80] = at(80, 0);
+    const cold = ctx.createLinearGradient(0, y58, 0, y80);
+    cold.addColorStop(0, 'rgba(150,170,154,0)');
+    cold.addColorStop(0.55, 'rgba(168,186,176,0.6)');
+    cold.addColorStop(1, 'rgba(232,244,248,0.95)');
+    ctx.fillStyle = cold; ctx.fillRect(0, 0, w, y58);
+    patch(73.5, -41, 17, 10.5, '232,244,248', 0.97);        // Greenland's ice
+    // Antarctica - bright white/blue for ice
+    ctx.fillStyle = '#e8f4f8';
+    ctx.fillRect(0, at(-60, 0)[1], w, h);
+    ctx.restore();
+
+    // lakes are water
+    ctx.fillStyle = '#0d3d5c';
+    ctx.fill(lakes);
+
+    // Add terrain texture/noise for realism and depth
+    ctx.globalCompositeOperation = 'overlay';
+    const grains = Math.round(5000 * u * u);
+    for (let i = 0; i < grains; i++) {
+      const x = Math.random() * w;
+      const y = Math.random() * h;
+      const size = (Math.random() * 2 + 0.5) * u;
+      const brightness = Math.random() > 0.5 ? 100 : 30;
+      ctx.fillStyle = `rgba(${brightness}, ${Math.random() * 80 + 60}, ${Math.random() * 40 + 30}, ${Math.random() * 0.2 + 0.1})`;
+      ctx.fillRect(x, y, size, size);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+
+    // the coastline itself, then the lighter line the old drawing gave it
+    ctx.strokeStyle = '#2d5a3d';
+    ctx.lineWidth = 1.5 * u;
+    ctx.lineJoin = 'round';
+    ctx.stroke(land);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = 'rgba(100,200,160,0.22)';
+    ctx.lineWidth = 1 * u;
+    ctx.stroke(land);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  /* ---------------------------
      Original Earth textures (canvas) — working version from before
      --------------------------- */
   function makeEarthCanvas(w=2048, h=1024){
@@ -923,6 +1264,10 @@ function initScene() {
     g.addColorStop(0.7, '#0d3d5c');
     g.addColorStop(1, '#0a2f4d');
     ctx.fillStyle = g; ctx.fillRect(0,0,w,h);
+
+    // With the map in hand the continents are the real ones. Everything below this line is the
+    // hand-drawn set, kept for when the map can't be had.
+    if (map) { drawRealEarth(ctx, w, h); return c; }
 
     // Helper to convert lat/lon to canvas x/y (equirectangular projection)
     function latLonToXY(lat, lon) {
@@ -1130,15 +1475,35 @@ function initScene() {
     const ctx = c.getContext('2d');
     ctx.fillStyle = 'rgba(255,255,255,0)';
     ctx.fillRect(0,0,w,h);
-    ctx.fillStyle = 'rgba(255,255,255,0.9)';
-    for(let i=0;i<350;i++){
-      ctx.beginPath();
+    // Long soft shapes, most of them along the belts where weather gathers: the equator and the
+    // two storm tracks half way to each pole.
+    const belts = [0.5, 0.5, 0.28, 0.72, 0.24, 0.76];
+    for(let i=0;i<420;i++){
       const x = Math.random()*w;
-      const y = Math.random()*h;
-      const r = 20 + Math.random()*140;
-      ctx.globalAlpha = 0.02 + Math.random()*0.12;
-      ctx.ellipse(x,y,r, r*0.5, Math.random()*Math.PI, 0, Math.PI*2);
-      ctx.fill();
+      const belt = belts[i % belts.length];
+      const y = i % 4 === 0 ? Math.random()*h : (belt + (Math.random() + Math.random() - 1) * 0.13) * h;
+      const r = (14 + Math.random()*110) * (w/1024);
+      const turn = (Math.random() - 0.5) * 0.9, flat = 0.32 + Math.random()*0.28;
+      const a = 0.05 + Math.random()*0.2;
+      const shape = (cx) => {
+        ctx.save();
+        ctx.translate(cx, y);
+        ctx.rotate(turn);
+        ctx.scale(1, flat);
+        const g = ctx.createRadialGradient(0,0,0,0,0,r);
+        g.addColorStop(0, `rgba(255,255,255,${a})`);
+        g.addColorStop(0.5, `rgba(255,255,255,${a*0.55})`);
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0,0,r,0,Math.PI*2);
+        ctx.fill();
+        ctx.restore();
+      };
+      shape(x);
+      // and once more across the seam, so no cloud is cut where the map wraps round
+      if (x < r) shape(x + w);
+      if (x > w - r) shape(x - w);
     }
     return c;
   }
@@ -1146,11 +1511,15 @@ function initScene() {
   /* ---------------------------
      Earth + clouds + atmosphere
      --------------------------- */
-  const dayCanvas = makeEarthCanvas(2048, 1024);
-  const cloudCanvas = makeCloudCanvas(1024,512);
+  // A big screen gets the sharper drawing of the earth; a phone gets the lighter one.
+  const sharp = map && renderer.capabilities.maxTextureSize >= 4096 && Math.min(window.innerWidth, window.innerHeight) >= 700 && !(navigator.deviceMemory && navigator.deviceMemory < 4);
+  const dayCanvas = sharp ? makeEarthCanvas(4096, 2048) : makeEarthCanvas(2048, 1024);
+  const cloudCanvas = makeCloudCanvas(2048,1024);
+  const maxAniso = renderer.capabilities.getMaxAnisotropy();
 
   const dayTex = new THREE.CanvasTexture(dayCanvas);
   dayTex.encoding = THREE.sRGBEncoding;
+  dayTex.anisotropy = maxAniso;
   const cloudTex = new THREE.CanvasTexture(cloudCanvas);
   cloudTex.encoding = THREE.sRGBEncoding;
 
@@ -1167,28 +1536,78 @@ function initScene() {
   scene.add(earth);
 
   // City lights (only visible on dark side)
+  // With the map they sit where people are: thick around the cities this page knows and the world's
+  // other big ones, thinner over the rest of the settled land, none at sea. They ride with the earth
+  // and each one shows only while its own spot is in the dark.
   const cityGeo = new THREE.BufferGeometry();
   const positions = [];
-  for (let i=0;i<2000;i++){
-    const phi = Math.acos(2*Math.random()-1);
-    const theta = 2*Math.PI*Math.random();
-    const r = 96.2;
-    positions.push(
-      r*Math.sin(phi)*Math.cos(theta),
-      r*Math.cos(phi),
-      r*Math.sin(phi)*Math.sin(theta)
-    );
+  const lightAt = (lat, lon) => { const v = placeOnGlobe(lat, lon, 95.3); positions.push(v.x, v.y, v.z); };
+  const landGrid = landPixels(720, 360);
+  if (landGrid) {
+    const onLand = (lat, lon) => {
+      if (lat > 89 || lat < -89) return false;
+      const col = ((Math.floor((lon + 180) * 2) % 720) + 720) % 720, row = Math.min(359, Math.floor((90 - lat) * 2));
+      return landGrid[row * 720 + col] > 127;
+    };
+    const bell = () => (Math.random() + Math.random() + Math.random() + Math.random() - 2) * 0.87;
+    const spots = locationData.map(l => [l.lat, l.lon, 2]).concat(LIGHT_SPOTS);
+    const total = spots.reduce((n, sp) => n + sp[2], 0);
+    spots.forEach(([lat, lon, weight]) => {
+      const n = Math.round(1900 * weight / total), wide = 2.9 / Math.max(0.35, Math.cos(lat * Math.PI / 180));
+      for (let i = 0, tries = 0; i < n && tries < n * 8; tries++) {
+        const la = lat + bell() * 2.4, lo = lon + bell() * wide;
+        if (onLand(la, lo)) { lightAt(la, lo); i++; }
+      }
+    });
+    for (let i = 0, tries = 0; i < 1100 && tries < 60000; tries++) {
+      const la = Math.asin(Math.random() * 1.7 - 0.8) * 180 / Math.PI, lo = Math.random() * 360 - 180;
+      if (onLand(la, lo)) { lightAt(la, lo); i++; }
+    }
+  } else {
+    for (let i=0;i<2000;i++){
+      const phi = Math.acos(2*Math.random()-1);
+      const theta = 2*Math.PI*Math.random();
+      const r = 96.2;
+      positions.push(
+        r*Math.sin(phi)*Math.cos(theta),
+        r*Math.cos(phi),
+        r*Math.sin(phi)*Math.sin(theta)
+      );
+    }
   }
   cityGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions,3));
-  const cityMat = new THREE.PointsMaterial({ 
-    color:0xffd700, 
-    size:0.6, 
-    transparent:true, 
-    opacity:0.8,
+  const cityMat = new THREE.ShaderMaterial({
+    uniforms: {
+      sunLocal: { value: new THREE.Vector3(1, 0, 0) },   // the sun, in the earth's own frame
+      opacity: { value: 0.8 },
+      size: { value: 0.42 },
+      lens: { value: 1000 }
+    },
+    vertexShader: `
+      uniform vec3 sunLocal; uniform float size; uniform float lens;
+      varying float vNight;
+      void main(){
+        vNight = smoothstep(0.1, -0.12, dot(normalize(position), sunLocal));
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = max(1.0, size * lens / -mv.z);
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      uniform float opacity;
+      varying float vNight;
+      void main(){
+        vec2 c = gl_PointCoord - 0.5;
+        float d = dot(c, c) * 4.0;
+        if (d > 1.0) discard;
+        gl_FragColor = vec4(1.0, 0.843, 0.0, 1.0) * (1.0 - d) * opacity * vNight;
+      }`,
+    transparent:true,
+    depthWrite:false,
     blending: THREE.AdditiveBlending
   });
   cityLights = new THREE.Points(cityGeo, cityMat);
-  scene.add(cityLights);
+  cityLights.renderOrder = 3;
+  earth.add(cityLights);
 
   // clouds - using StandardMaterial for better lighting
   const cloudGeom = new THREE.SphereGeometry(97.2, 128, 128);
@@ -1201,19 +1620,22 @@ function initScene() {
     metalness: 0.0
   });
   clouds = new THREE.Mesh(cloudGeom, cloudMat);
+  clouds.renderOrder = 4;
   scene.add(clouds);
 
   // atmosphere glow (backside shader)
   const atmGeom = new THREE.SphereGeometry(102, 64, 64);
   const atmMat = new THREE.ShaderMaterial({
+    uniforms: { more: { value: 0 } },   // the ATMOS view thickens the glow
     vertexShader: `
       varying vec3 vNormal;
       void main(){ vNormal = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
     fragmentShader: `
+      uniform float more;
       varying vec3 vNormal;
       void main(){
         float intensity = pow(0.6 - dot(vNormal, vec3(0,0,1.0)), 2.0);
-        gl_FragColor = vec4(0.12,0.95,1.0, 1.0) * intensity * 0.75;
+        gl_FragColor = vec4(0.12,0.95,1.0, 1.0) * intensity * (0.75 + more);
       }`,
     blending: THREE.AdditiveBlending,
     side: THREE.BackSide,
@@ -1230,6 +1652,22 @@ function initScene() {
     // Transparent background
     ctx.fillStyle = 'rgba(0,0,0,0)';
     ctx.fillRect(0,0,w,h);
+
+    // With the map: the real continents, dim, with their coasts picked out. The rings and blobs
+    // below are what stood in for them, kept for when the map can't be had.
+    if (map) {
+      const land = ringsPath(map.land, w, h, true);
+      ctx.fillStyle = 'rgba(15,75,40,0.4)';
+      ctx.fill(land);
+      ctx.strokeStyle = 'rgba(46,150,96,0.9)';
+      ctx.lineWidth = 1.6 * (w / 2048);
+      ctx.stroke(land);
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = '#000';
+      ctx.fill(ringsPath(map.lakes, w, h, true));
+      ctx.globalCompositeOperation = 'source-over';
+      return c;
+    }
     
     // Draw continental outlines
     ctx.strokeStyle = 'rgba(30,100,60,0.8)';
@@ -1267,25 +1705,44 @@ function initScene() {
 
   // Night outline sphere (slightly larger than Earth)
   const nightOutlineGeom = new THREE.SphereGeometry(96.5, 96, 96);
-  const nightOutlineMat = new THREE.MeshBasicMaterial({
-    map: nightOutlineTex,
+  // Shown on the half of the earth that's in the dark, and only there.
+  const nightOutlineMat = new THREE.ShaderMaterial({
+    uniforms: {
+      map: { value: nightOutlineTex },
+      sunDir: { value: new THREE.Vector3(1, 0, 0) },   // the sun, as the scene sees it
+      opacity: { value: 0.6 }
+    },
+    vertexShader: `
+      varying vec2 vUv; varying vec3 vN;
+      void main(){ vUv = uv; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+    fragmentShader: `
+      uniform sampler2D map; uniform vec3 sunDir; uniform float opacity;
+      varying vec2 vUv; varying vec3 vN;
+      void main(){
+        vec4 t = texture2D(map, vUv);
+        float night = smoothstep(0.22, -0.06, dot(normalize(vN), sunDir));
+        gl_FragColor = vec4(t.rgb, t.a * night * opacity);
+      }`,
     transparent: true,
-    opacity: 0,
     depthWrite: false
   });
   const nightOutline = new THREE.Mesh(nightOutlineGeom, nightOutlineMat);
-  scene.add(nightOutline);
+  nightOutline.renderOrder = 2;
+  earth.add(nightOutline);   // it turns with the earth
 
   /* ---------------------------
      Interactive Hotspots
      --------------------------- */
-  const hotspotGeom = new THREE.SphereGeometry(1.8, 16, 16);
+  // Each marker sits on the ground at its city's own latitude and longitude (they used to float
+  // three units up, which slid them off their cities toward the edge of the globe), and is small
+  // enough that neighbours like Los Angeles and Las Vegas read as two places.
+  const hotspotGeom = new THREE.SphereGeometry(1.05, 16, 16);
 
   locationData.forEach((location, i) => {
     // Convert lat/lon to 3D coordinates
     const phi = (90 - location.lat) * (Math.PI / 180);
     const theta = (location.lon + 180) * (Math.PI / 180);
-    const radius = 98;
+    const radius = 95.7;
 
     const x = -(radius * Math.sin(phi) * Math.cos(theta));
     const z = radius * Math.sin(phi) * Math.sin(theta);
@@ -1302,11 +1759,13 @@ function initScene() {
     const hotspot = new THREE.Mesh(hotspotGeom, hotspotMat);
     hotspot.position.set(x, y, z);
     hotspot.userData = location;
+    if (location.raccoonGang) hotspot.scale.setScalar(1.35);   // the gang's own places stand a little larger
+    hotspot.renderOrder = 6;
     earth.add(hotspot);
     hotspots.push(hotspot);
 
     // Add pulsing ring around hotspot
-    const ringGeom = new THREE.RingGeometry(2.5, 3.5, 32);
+    const ringGeom = new THREE.RingGeometry(1.5, 2.1, 32);
     const ringMat = new THREE.MeshBasicMaterial({
       color: hotspotColor,
       transparent: true,
@@ -1317,6 +1776,7 @@ function initScene() {
     ring.position.copy(hotspot.position);
     ring.lookAt(new THREE.Vector3(0, 0, 0));
     ring.userData = { hotspot: hotspot, phase: i * 0.3 };
+    ring.renderOrder = 6;
     earth.add(ring);
   });
 
@@ -1329,7 +1789,7 @@ function initScene() {
     
     gangLocations.forEach((location, i) => {
       // Create network node above each gang location
-      const nodeGeom = new THREE.SphereGeometry(1.5, 8, 8);
+      const nodeGeom = new THREE.SphereGeometry(0.9, 8, 8);
       const nodeMat = new THREE.MeshBasicMaterial({
         color: 0xFFD700,
         transparent: true,
@@ -1339,9 +1799,10 @@ function initScene() {
       
       // Position node slightly above the hotspot
       const pos = hotspots[locationData.findIndex(loc => loc.name === location.name)].position.clone();
-      pos.normalize().multiplyScalar(105);
+      pos.normalize().multiplyScalar(99);
       node.position.copy(pos);
-      scene.add(node);
+      node.renderOrder = 6;
+      earth.add(node);   // it stays over its own city as the earth turns
       networkNodes.push(node);
     });
   }
@@ -1429,11 +1890,11 @@ function initScene() {
           });
           
           const line = new THREE.Line(lineGeom, lineMat);
-          scene.add(line);
+          earth.add(line);
           raccoonOperations.push(line);
           
           // Add moving raccoon emoji along the path
-          const raccoonGeom = new THREE.SphereGeometry(2.5, 16, 16);
+          const raccoonGeom = new THREE.SphereGeometry(1.1, 16, 16);
           const raccoonMat = new THREE.MeshBasicMaterial({
             color: 0xFFD700,
             transparent: true,
@@ -1447,7 +1908,7 @@ function initScene() {
             speed: 0.001 + Math.random() * 0.002,
             phase: k * 0.5
           };
-          scene.add(raccoon);
+          earth.add(raccoon);
           raccoonOperations.push(raccoon);
         }
       }
@@ -1488,7 +1949,314 @@ function initScene() {
   createNetworkNodes();
   // Static connection lines between raccoon gang locations
   createConnectionLines();
+  // The operations between the gang's places run in the NETWORK view; until then they wait out of sight.
+  createRaccoonOperations();
+  raccoonOperations.forEach(op => { op.visible = false; });
   updateStats();
+
+  /* ---------------------------
+     The five views
+     --------------------------- */
+  // Each tab along the bottom turns the globe into what its panel talks about, and back again when
+  // the panel closes. mix.<view> runs from 0 (off) to 1 (fully on), so every change glides.
+  const mix = { thermal: 0, atmos: 0, struct: 0, security: 0, network: 0 };
+  let view = 'normal';
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const TAU = Math.PI * 2;
+
+  // THERMAL: the surface as heat, in the colours of the panel's own bar, so that bar is the key to the map.
+  const HEAT = ['#001122', '#003366', '#0066cc', '#ff6600', '#ff0000'].map(hex => new THREE.Color(hex));
+  function heatColor(t, out){
+    t = Math.max(0, Math.min(1, t)) * 4;
+    const i = Math.min(3, Math.floor(t));
+    return out.copy(HEAT[i]).lerp(HEAT[i + 1], t - i);
+  }
+  function makeThermalCanvas(w = 1024, h = 512){
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    const img = ctx.createImageData(w, h), px = img.data;
+    const land = landPixels(w, h), col = new THREE.Color();
+    for(let y = 0; y < h; y++){
+      const lat = 90 - (y + 0.5) / h * 180;
+      const warm = Math.pow(Math.cos(lat * Math.PI / 180), 1.35);          // warm at the equator, cold at the poles
+      for(let x = 0; x < w; x++){
+        const lon = (x + 0.5) / w * 360 - 180, i = y * w + x;
+        const drift = Math.sin(lon * 0.045 + lat * 0.08) * 0.06 + Math.sin(lon * 0.11 - lat * 0.05 + 1.7) * 0.04;
+        const ground = land && land[i] > 127 ? 0.1 + (warm - 0.5) * 0.24 : 0;   // land runs hotter than sea in the warm belt, colder in the cold
+        heatColor(0.1 + warm * 0.56 + drift + ground, col);
+        px[i * 4] = col.r * 224; px[i * 4 + 1] = col.g * 224; px[i * 4 + 2] = col.b * 224; px[i * 4 + 3] = 255;   // a little under full, so the glow doesn't flatten it
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    if(map){
+      ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+      ctx.lineWidth = 0.8;
+      ctx.stroke(ringsPath(map.land, w, h, true));
+    }
+    return c;
+  }
+
+  // STRUCTURE: the globe as a drawing of itself: lines of latitude and longitude, coasts, country lines.
+  function makeStructureCanvas(w = 2048, h = 1024){
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d'), u = w / 2048;
+    ctx.fillStyle = 'rgba(2,10,16,0.94)';
+    ctx.fillRect(0, 0, w, h);
+    for(let lon = -180; lon <= 180; lon += 15){
+      const x = (lon + 180) / 360 * w;
+      ctx.strokeStyle = `rgba(54,230,255,${lon % 90 === 0 ? 0.5 : 0.2})`;
+      ctx.lineWidth = (lon % 90 === 0 ? 2.4 : 1.6) * u;
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    }
+    for(let lat = -75; lat <= 75; lat += 15){
+      const y = (90 - lat) / 180 * h;
+      ctx.strokeStyle = `rgba(54,230,255,${lat === 0 ? 0.6 : 0.2})`;
+      ctx.lineWidth = (lat === 0 ? 2.4 : 1.6) * u;
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+    if(map){
+      const land = ringsPath(map.land, w, h, true);
+      ctx.fillStyle = 'rgba(107,244,201,0.13)';
+      ctx.fill(land);
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(54,230,255,0.4)';
+      ctx.lineWidth = 1.3 * u;
+      ctx.stroke(ringsPath(map.borders, w, h, false));
+      ctx.strokeStyle = 'rgba(107,244,201,1)';
+      ctx.lineWidth = 3 * u;
+      ctx.stroke(land);
+      ctx.strokeStyle = 'rgba(107,244,201,0.5)';
+      ctx.lineWidth = 1.3 * u;
+      ctx.stroke(ringsPath(map.lakes, w, h, true));
+    }
+    return c;
+  }
+
+  // A drawing wrapped round the earth, just above the ground, that a view fades in over the surface.
+  function shellOver(canvasEl, radius){
+    const tex = new THREE.CanvasTexture(canvasEl);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = maxAniso;
+    const mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(radius, 96, 96),
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, toneMapped: false })
+    );
+    mesh.visible = false;
+    mesh.renderOrder = 1;
+    earth.add(mesh);
+    return mesh;
+  }
+  let thermalShell = null, structShell = null;   // made the first time their view is opened
+
+  // STRUCTURE also gets a frame of struts standing just off the surface
+  const frame = new THREE.LineSegments(
+    new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(100.5, 2)),
+    new THREE.LineBasicMaterial({ color: 0x36e6ff, transparent: true, opacity: 0, depthWrite: false })
+  );
+  frame.visible = false;
+  earth.add(frame);
+
+  // ATMOS: a layer of air you can see, over thicker and faster cloud
+  const airMat = new THREE.ShaderMaterial({
+    uniforms: { amount: { value: 0 } },
+    vertexShader: `
+      varying vec3 vN; varying vec3 vV;
+      void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `
+      uniform float amount;
+      varying vec3 vN; varying vec3 vV;
+      void main(){
+        float rim = pow(1.0 - max(dot(normalize(vN), normalize(vV)), 0.0), 2.4);
+        gl_FragColor = vec4(0.25, 0.9, 1.0, 1.0) * rim * amount * 0.85;
+      }`,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+  });
+  const air = new THREE.Mesh(new THREE.SphereGeometry(99.6, 64, 64), airMat);
+  air.visible = false;
+  air.renderOrder = 5;
+  scene.add(air);
+
+  // SECURITY: a scan line that sweeps round the globe with a fading trail behind it; each place
+  // answers as the line passes over, and the three satellites hold a beam on the ground below them.
+  const sweepMat = new THREE.ShaderMaterial({
+    uniforms: { angle: { value: 0 }, amount: { value: 0 } },
+    vertexShader: `
+      varying vec3 vP;
+      void main(){ vP = normalize(mat3(modelMatrix) * position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+    fragmentShader: `
+      uniform float angle; uniform float amount;
+      varying vec3 vP;
+      void main(){
+        float behind = mod(angle - atan(vP.z, vP.x), 6.2831853);     // 0 on the line itself, growing behind it
+        float trail = exp(-behind * 3.2);
+        float line = smoothstep(0.03, 0.0, behind);
+        float bands = 0.4 + 0.6 * smoothstep(0.9, 1.0, abs(sin(asin(clamp(vP.y, -1.0, 1.0)) * 12.0)));
+        gl_FragColor = vec4(0.42, 0.96, 0.79, 1.0) * (trail * 0.3 * bands + line * 0.85) * amount;
+      }`,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+  });
+  const sweep = new THREE.Mesh(new THREE.SphereGeometry(98.4, 96, 64), sweepMat);
+  sweep.visible = false;
+  sweep.renderOrder = 5;
+  scene.add(sweep);
+  let sweepAngle = 0;
+  const beams = sats.map(() => {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([0,0,0, 0,0,0], 3));
+    const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0x6bf4c9, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    line.visible = false;
+    line.frustumCulled = false;
+    scene.add(line);
+    return line;
+  });
+
+  // NETWORK: the links light up, the operations between the gang's places run, and the log fills
+  // with the page's own dispatches.
+  const opLines = raccoonOperations.filter(op => !op.userData.path);
+  const opRunners = raccoonOperations.filter(op => op.userData.path);
+  const opMark = document.getElementById('raccoon-operation');
+  const logBox = document.getElementById('network-log');
+  let logAt = 0;
+  function logLine(){
+    const pick = alertMessages[Math.floor(Math.random() * alertMessages.length)];
+    const row = document.createElement('div'), time = document.createElement('span');
+    time.textContent = new Date().toTimeString().slice(0, 8);
+    row.appendChild(time);
+    row.appendChild(document.createTextNode(pick.message));
+    logBox.appendChild(row);
+    while(logBox.children.length > 40) logBox.removeChild(logBox.firstChild);
+    logBox.scrollTop = logBox.scrollHeight;
+  }
+
+  // The readouts inside the panels, live while their view is up, back to what was written when it isn't.
+  const atmosFills = document.querySelectorAll('#atmos .fill');
+  const structNums = document.querySelectorAll('#struct [style*="font-size:24px"]');
+  const structWere = [...structNums].map(el => el.textContent);
+  const bandwidth = document.querySelector('#network > div:last-child > div:last-child > span:last-child');
+  const bandwidthWas = bandwidth ? bandwidth.textContent : '';
+
+  // Each place keeps its own colour, and has a heat colour from its own temperature for THERMAL.
+  const ownColors = hotspots.map(h => h.material.color.clone());
+  const heatColors = hotspots.map(h => heatColor(0.45 + 0.55 * (parseFloat(h.userData.temp) - 15) / 20, new THREE.Color()));
+
+  setView = function(name){
+    const was = view;
+    view = Object.prototype.hasOwnProperty.call(mix, name) ? name : 'normal';
+    if(view === 'thermal' && !thermalShell) thermalShell = shellOver(makeThermalCanvas(), 95.2);
+    if(view === 'struct' && !structShell) structShell = shellOver(makeStructureCanvas(), 95.25);
+    if(view === 'network' && was !== 'network'){ logLine(); logAt = performance.now(); }
+    if(was === 'struct' && view !== 'struct') structNums.forEach((el, i) => { el.textContent = structWere[i]; });
+    if(was === 'network' && view !== 'network' && bandwidth) bandwidth.textContent = bandwidthWas;
+  };
+
+  const viewPoint = new THREE.Vector3(), viewToCam = new THREE.Vector3();
+  function runViews(now, dt, step){
+    for(const k in mix){
+      const to = view === k ? 1 : 0;
+      mix[k] += (to - mix[k]) * (reduced ? 1 : Math.min(1, dt * 4.5));
+      if(Math.abs(to - mix[k]) < 0.002) mix[k] = to;
+    }
+    const covered = Math.max(mix.thermal, mix.struct);   // these two paint over the surface
+
+    if(thermalShell){ thermalShell.visible = mix.thermal > 0.004; thermalShell.material.opacity = mix.thermal; }
+    if(structShell){ structShell.visible = mix.struct > 0.004; structShell.material.opacity = mix.struct; }
+    frame.visible = mix.struct > 0.004;
+    frame.material.opacity = mix.struct * 0.14;
+
+    clouds.material.opacity = (0.5 + mix.atmos * 0.42) * (1 - covered);
+    nightOutlineMat.uniforms.opacity.value = 0.6 * (1 - covered);
+    cityMat.uniforms.opacity.value *= (1 - covered);
+
+    atmMat.uniforms.more.value = mix.atmos * 0.7;
+    air.visible = mix.atmos > 0.004;
+    airMat.uniforms.amount.value = mix.atmos;
+    if(mix.atmos > 0.004 && atmosFills.length === 3){
+      const t = performance.now();
+      atmosFills[0].style.width = (20 + Math.sin(t * 0.0009) * 1.6) + '%';            // the same oxygen the left panel reads
+      atmosFills[1].style.width = (40 + Math.abs(Math.cos(t * 0.0009)) * 40) + '%';   // the same pressure the right panel reads
+      atmosFills[2].style.width = (42 + Math.sin(t * 0.0007) * 6) + '%';
+    }
+
+    if(mix.struct > 0.5 && structNums.length === 3){
+      structNums[0].textContent = (98.2 + Math.sin(now * 0.4) * 0.2).toFixed(1) + '%';
+      structNums[2].textContent = (87.5 + Math.sin(now * 0.23) * 0.6).toFixed(1) + '%';
+    }
+
+    sweep.visible = mix.security > 0.004;
+    sweepMat.uniforms.amount.value = mix.security;
+    if(sweep.visible){ sweepAngle = (sweepAngle + dt * (reduced ? 0.25 : 0.85)) % TAU; sweepMat.uniforms.angle.value = sweepAngle; }
+    beams.forEach((beam, i) => {
+      beam.visible = mix.security > 0.004;
+      if(!beam.visible) return;
+      const from = sats[i].s.position, a = beam.geometry.attributes.position.array;
+      viewPoint.copy(from).normalize().multiplyScalar(96);
+      a[0] = from.x; a[1] = from.y; a[2] = from.z; a[3] = viewPoint.x; a[4] = viewPoint.y; a[5] = viewPoint.z;
+      beam.geometry.attributes.position.needsUpdate = true;
+      beam.material.opacity = mix.security * (0.35 + 0.25 * Math.sin(now * 5 + i * 2));
+    });
+
+    hotspots.forEach((h, i) => {
+      const gang = h.userData.raccoonGang;
+      let size = gang ? 1.35 : 1, glow = 0.8;
+      h.material.color.copy(ownColors[i]).lerp(heatColors[i], mix.thermal);
+      if(mix.thermal > 0) size *= 1 + mix.thermal * (0.3 + 0.2 * Math.sin(now * 3 + i));      // heat signatures breathe
+      if(!gang) glow *= 1 - 0.65 * Math.max(mix.struct, mix.network);                           // the gang's own places stand out
+      if(mix.security > 0.004){
+        h.getWorldPosition(viewPoint);
+        const behind = (((sweepAngle - Math.atan2(viewPoint.z, viewPoint.x)) % TAU) + TAU) % TAU;
+        const ping = Math.exp(-behind * 3.2) * mix.security;
+        size *= 1 + ping * 1.2;
+        glow = Math.min(1, glow + ping * 0.4);
+      }
+      h.scale.setScalar(size);
+      h.material.opacity = glow;
+    });
+
+    // Animate connection lines
+    connectionLines.forEach((line, i) => {
+      line.material.opacity = 0.3 + mix.network * (0.4 + Math.sin(now * 3 + i * 0.5) * 0.25);
+    });
+
+    // Animate raccoon operations
+    const running = mix.network > 0.004;
+    opLines.forEach((op, i) => {
+      op.visible = running && linesOn;
+      op.material.opacity = mix.network * (0.4 + Math.sin(now * 4 + i * 0.7) * 0.2);
+    });
+    opRunners.forEach(op => {
+      op.visible = running;
+      if(!running) return;
+      // This is a raccoon moving along a path
+      op.userData.progress += op.userData.speed * rotationSpeed * step;
+      if (op.userData.progress > 1) op.userData.progress = 0;
+      const path = op.userData.path;
+      const idx = Math.floor(op.userData.progress * (path.length - 1));
+      const nextIdx = Math.min(idx + 1, path.length - 1);
+      const t = (op.userData.progress * (path.length - 1)) - idx;
+      op.position.copy(path[idx]).lerp(path[nextIdx], t);
+      // Make raccoon pulse
+      const scale = 1 + Math.sin(now * 5 + op.userData.phase) * 0.2;
+      op.scale.set(scale, scale, scale);
+      op.material.opacity = 0.8 * mix.network;
+    });
+    // the raccoon mark rides with the first of them while it's on our side of the globe
+    let marked = false;
+    if(running && opRunners.length){
+      opRunners[0].getWorldPosition(viewPoint);
+      if(viewPoint.dot(viewToCam.copy(camera.position).sub(viewPoint)) > 0){
+        viewPoint.project(camera);
+        opMark.style.left = ((viewPoint.x * 0.5 + 0.5) * viewW) + 'px';
+        opMark.style.top = ((-viewPoint.y * 0.5 + 0.5) * viewH - 20) + 'px';
+        marked = mix.network > 0.5;
+      }
+    }
+    opMark.classList.toggle('active', marked);
+
+    if(view === 'network'){
+      if(performance.now() - logAt > 2600){ logLine(); logAt = performance.now(); }
+      if(bandwidth) bandwidth.textContent = (87.4 + Math.sin(now * 0.9) * 2.1 + Math.sin(now * 2.3) * 0.6).toFixed(1) + ' GB/s';
+    }
+  }
 
   /* ---------------------------
      Alert System
@@ -1552,7 +2320,7 @@ function initScene() {
   function updateStats() {
     document.getElementById('network-nodes').textContent = networkNodes.length;
     document.getElementById('network-connections').textContent = connectionLines.length;
-    document.getElementById('network-operations').textContent = raccoonOperations.filter(op => op.path).length;
+    document.getElementById('network-operations').textContent = raccoonOperations.filter(op => op.userData.path).length;
     document.getElementById('fps-count').textContent = fps;
     document.getElementById('hotspots-count').textContent = hotspots.length;
     document.getElementById('alerts-count').textContent = alertCount;
@@ -1567,173 +2335,268 @@ function initScene() {
       document.getElementById('fps-count').textContent = fps;
       frameCount = 0;
       lastTime = currentTime;
+      watchPace();
     }
   }
+
+  // Reset Camera, Pause and Clear Alerts live outside this function and call these two.
+  window.showAlert = showAlert;
+  window.updateStats = updateStats;
 
   /* ---------------------------
      Mouse interaction
      --------------------------- */
+  const tooltip = document.getElementById('location-tooltip');
+  const raccoonDisplay = document.getElementById('raccoon-display');
+  const pickPoint = new THREE.Vector3(), pickToCam = new THREE.Vector3();
+
+  // Which hotspot is at a point on the screen: the nearest one on the side of the globe facing us,
+  // within reach px. The gang's own places win a tie with the city they share a spot with.
+  function hotspotAt(clientX, clientY, reach){
+    const rect = canvas.getBoundingClientRect();
+    let best = null, bestD = reach;
+    hotspots.forEach(h => {
+      h.getWorldPosition(pickPoint);
+      if(pickPoint.dot(pickToCam.copy(camera.position).sub(pickPoint)) <= 0) return;   // round the back
+      pickPoint.project(camera);
+      const d = Math.hypot(
+        (pickPoint.x * 0.5 + 0.5) * rect.width + rect.left - clientX,
+        (-pickPoint.y * 0.5 + 0.5) * rect.height + rect.top - clientY
+      ) - (h.userData.raccoonGang ? 3 : 0);
+      if(d < bestD){ bestD = d; best = h; }
+    });
+    return best;
+  }
+
+  function showPlace(hotspot, clientX, clientY){
+    const data = hotspot.userData;
+
+    let statusText = data.status;
+    if (data.raccoonGang) {
+      statusText += ' <span class="gang-badge">RACCOON GANG</span>';
+    }
+
+    document.getElementById('tooltip-title').textContent = data.name;
+    document.getElementById('tooltip-info').innerHTML =
+      `Population: ${data.population}<br>` +
+      `Status: <span class="raccoon-status">${statusText}</span><br>` +
+      `Temperature: ${data.temp}`;
+
+    // beside the pointer, and never off the edge of the screen
+    tooltip.style.left = Math.max(8, Math.min(clientX + 10, viewW - tooltip.offsetWidth - 8)) + 'px';
+    tooltip.style.top = Math.max(8, Math.min(clientY - 40, viewH - tooltip.offsetHeight - 8)) + 'px';
+    tooltip.classList.add('active');
+
+    // Show raccoon emoji for gang locations
+    if (data.raccoonGang) {
+      raccoonDisplay.style.left = clientX + 'px';
+      raccoonDisplay.style.top = Math.max(34, clientY - 60) + 'px';
+      raccoonDisplay.classList.add('active');
+      raccoonDisplay.textContent = data.hq ? '🦝👑' : '🦝';
+    } else {
+      raccoonDisplay.classList.remove('active');
+    }
+  }
+  function hidePlace(){
+    tooltip.classList.remove('active');
+    raccoonDisplay.classList.remove('active');
+  }
+
   canvas.addEventListener('mousemove', (event) => {
     const rect = canvas.getBoundingClientRect();
     mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+    if (event.buttons) return;   // the globe is being dragged
 
     // Check for hotspot hover
-    raycaster.setFromCamera(mouse, camera);
-    const intersects = raycaster.intersectObjects(hotspots);
-    
-    const tooltip = document.getElementById('location-tooltip');
-    const raccoonDisplay = document.getElementById('raccoon-display');
-    
-    if (intersects.length > 0) {
-      const hotspot = intersects[0].object;
-      const data = hotspot.userData;
-      
-      let statusText = data.status;
-      if (data.raccoonGang) {
-        statusText += ' <span class="gang-badge">RACCOON GANG</span>';
-      }
-      
-      document.getElementById('tooltip-title').textContent = data.name;
-      document.getElementById('tooltip-info').innerHTML = 
-        `Population: ${data.population}<br>` +
-        `Status: <span class="raccoon-status">${statusText}</span><br>` +
-        `Temperature: ${data.temp}`;
-      
-      tooltip.style.left = event.clientX + 10 + 'px';
-      tooltip.style.top = event.clientY - 40 + 'px';
-      tooltip.classList.add('active');
+    const hotspot = hotspotAt(event.clientX, event.clientY, 12);
+    if (hotspot) {
+      showPlace(hotspot, event.clientX, event.clientY);
       canvas.style.cursor = 'pointer';
-      
-      // Show raccoon emoji for gang locations
-      if (data.raccoonGang) {
-        raccoonDisplay.style.left = event.clientX + 'px';
-        raccoonDisplay.style.top = event.clientY - 60 + 'px';
-        raccoonDisplay.classList.add('active');
-        raccoonDisplay.textContent = data.hq ? '🦝👑' : '🦝';
-      } else {
-        raccoonDisplay.classList.remove('active');
-      }
     } else {
-      tooltip.classList.remove('active');
-      raccoonDisplay.classList.remove('active');
-      canvas.style.cursor = 'grab';
+      hidePlace();
+      canvas.style.cursor = '';
     }
   });
 
-  canvas.addEventListener('click', (event) => {
-    raycaster.setFromCamera(mouse, camera);
-    const intersects = raycaster.intersectObjects(hotspots);
+  // Turn the earth so a place faces us, and say so.
+  function focusPlace(hotspot){
+    const data = hotspot.userData;
 
-    if (intersects.length > 0) {
-      const hotspot = intersects[0].object;
-      const data = hotspot.userData;
-      console.log('Clicked on:', data);
+    // Stop earth rotation
+    isPaused = true;
+    const pauseBtn = document.querySelector('.btn[onclick="togglePause()"]');
+    if (pauseBtn) pauseBtn.textContent = "▶ Play";
 
-      // Stop earth rotation
-      isPaused = true;
-      const pauseBtn = document.querySelector('.btn[onclick="togglePause()"]');
-      if (pauseBtn) pauseBtn.textContent = "▶ Play";
+    // Get the hotspot's world position
+    const worldPos = new THREE.Vector3();
+    hotspot.getWorldPosition(worldPos);
 
-      // Get the hotspot's world position
-      const worldPos = new THREE.Vector3();
-      hotspot.getWorldPosition(worldPos);
+    // Calculate the angle to rotate earth so this city faces the camera, the short way round
+    const currentAngle = Math.atan2(worldPos.x, worldPos.z);
+    const cameraAngle = Math.atan2(camera.position.x, camera.position.z);
+    let turn = cameraAngle - currentAngle;
+    turn = ((turn + Math.PI) % TAU + TAU) % TAU - Math.PI;
 
-      // Calculate the angle to rotate earth so this city faces the camera
-      const currentAngle = Math.atan2(worldPos.x, worldPos.z);
-      const targetRotation = earth.rotation.y - currentAngle;
+    // Animate earth rotation to bring city to front
+    const startRotation = earth.rotation.y;
+    const targetRotation = startRotation + turn;
+    const startTime = performance.now();
+    const duration = reduced ? 1 : 1500; // 1.5 seconds
 
-      // Animate earth rotation to bring city to front
-      const startRotation = earth.rotation.y;
-      const startTime = performance.now();
-      const duration = 1500; // 1.5 seconds
+    function animateEarthRotation() {
+      const elapsed = performance.now() - startTime;
+      const progress = Math.min(elapsed / duration, 1);
 
-      function animateEarthRotation() {
-        const elapsed = performance.now() - startTime;
-        const progress = Math.min(elapsed / duration, 1);
+      // Easing function for smooth animation
+      const easeProgress = progress < 0.5
+        ? 2 * progress * progress
+        : 1 - Math.pow(-2 * progress + 2, 2) / 2;
 
-        // Easing function for smooth animation
-        const easeProgress = progress < 0.5
-          ? 2 * progress * progress
-          : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+      earth.rotation.y = startRotation + (targetRotation - startRotation) * easeProgress;
+      clouds.rotation.y = earth.rotation.y * (0.0011 / 0.0016);
+      atmosphere.rotation.y = earth.rotation.y * (0.0009 / 0.0016);
 
-        earth.rotation.y = startRotation + (targetRotation - startRotation) * easeProgress;
-        clouds.rotation.y = earth.rotation.y * (0.0011 / 0.0016);
-        atmosphere.rotation.y = earth.rotation.y * (0.0009 / 0.0016);
-        nightOutline.rotation.y = earth.rotation.y;
-
-        if (progress < 1) {
-          requestAnimationFrame(animateEarthRotation);
-        }
-      }
-
-      animateEarthRotation();
-
-      // Show alert for special locations
-      if (data.hq) {
-        showAlert("HQ Focused", `Focusing on ${data.name} - Raccoon Gang Headquarters!`, "🦝👑");
-      } else if (data.raccoonGang) {
-        showAlert("Gang Location", `Focusing on ${data.name} outpost`, "🦝");
-      } else {
-        showAlert("Location Focus", `Viewing ${data.name}`, "🌍");
+      if (progress < 1) {
+        requestAnimationFrame(animateEarthRotation);
       }
     }
+
+    animateEarthRotation();
+
+    // Show alert for special locations
+    if (data.hq) {
+      showAlert("HQ Focused", `Focusing on ${data.name} - Raccoon Gang Headquarters!`, "🦝👑");
+    } else if (data.raccoonGang) {
+      showAlert("Gang Location", `Focusing on ${data.name} outpost`, "🦝");
+    } else {
+      showAlert("Location Focus", `Viewing ${data.name}`, "🌍");
+    }
+  }
+
+  // A press that doesn't move is a press on a place (mouse or finger); one that moves is a drag of the globe.
+  let pressAt = null, placeTimer = 0;
+  canvas.addEventListener('pointerdown', (event) => {
+    pressAt = { x: event.clientX, y: event.clientY, t: performance.now() };
+    leanTarget.set(0, 0);
   });
+  canvas.addEventListener('pointerup', (event) => {
+    if (!pressAt) return;
+    const still = Math.hypot(event.clientX - pressAt.x, event.clientY - pressAt.y) < 8 && performance.now() - pressAt.t < 700;
+    pressAt = null;
+    if (!still) return;
+    const finger = event.pointerType !== 'mouse';
+    const hotspot = hotspotAt(event.clientX, event.clientY, finger ? 26 : 12);
+    if (hotspot) {
+      focusPlace(hotspot);
+      if (finger) {   // a finger has no hover, so the press shows the place's card for a few seconds
+        showPlace(hotspot, event.clientX, event.clientY);
+        clearTimeout(placeTimer);
+        placeTimer = setTimeout(hidePlace, 4500);
+      }
+    } else if (finger) {
+      hidePlace();
+    }
+  });
+
+  // Camera slight parallax on mouse
+  const leanTarget = new THREE.Vector2(), leanNow = new THREE.Vector2();
+  const camRight = new THREE.Vector3(), camUp = new THREE.Vector3();
+  cameraLean = new THREE.Vector3();
+  app.addEventListener('mousemove', (e)=>{
+    if (e.buttons || reduced) return;   // not while the globe is being dragged
+    const rect = app.getBoundingClientRect();
+    const nx = ((e.clientX - rect.left) / rect.width) - 0.5;
+    const ny = ((e.clientY - rect.top) / rect.height) - 0.5;
+    leanTarget.set(nx*40, -ny*40);
+  });
+
+  // Left alone, the globe takes the middle of the screen and the camera drifts slowly round it.
+  setIdle = function(on){
+    isIdle = on;
+    if(controls) controls.autoRotate = on && !reduced;
+    spotRate = on ? 0.9 : 5;
+    placeGlobe(false);
+  };
+
+  // Once a second: if the frames are coming slowly, draw fewer pixels; if that isn't enough, leave the bloom off.
+  let slowSeconds = 0, bloomTooHeavy = false;
+  function watchPace(){
+    if (document.hidden || performance.now() < 6000) return;
+    slowSeconds = fps < 40 ? slowSeconds + 1 : 0;
+    if (slowSeconds < 3) return;
+    slowSeconds = 0;
+    if (pixelRatio > 0.8) { pixelRatio = Math.max(0.75, pixelRatio * 0.82); resizeGlobe(); }
+    else bloomTooHeavy = true;
+  }
 
   /* ---------------------------
      Renderer loop
      --------------------------- */
-  let last = performance.now();
+  const Y_AXIS = new THREE.Vector3(0, 1, 0);
+  const sunLocal = sunOverEarth(), sunWorld = new THREE.Vector3(), bufferSize = new THREE.Vector2();
+  let sunCheckedAt = 0;
+  let last = 0;
   function animate(now){
     requestAnimationFrame(animate);
-    now *= 0.001;
-    const dt = Math.min(0.05, now - (last*0.001 || 0));
-    last = performance.now();
+    now = (now || performance.now()) * 0.001;
+    const dt = Math.min(0.05, Math.max(0, now - (last || now)));
+    last = now;
+    const step = dt * 60;   // the speeds below were written as so-much-a-frame at 60 frames a second; this keeps them true on any screen
 
     // Update FPS
     updateFPS();
 
-    // update controls
-    if(controls) controls.update();
-
-    // Day/night cycle
-    sunAngle += 0.002 * rotationSpeed;
-    sun.position.x = Math.cos(sunAngle) * 200;
-    sun.position.z = Math.sin(sunAngle) * 200;
-    sun.position.y = 50;
-
-    // Calculate city lights visibility based on sun position
-    const sunDirection = new THREE.Vector3(sun.position.x, sun.position.y, sun.position.z).normalize();
-    cityLights.material.opacity = 0.8;
-    
-    // Make city lights only visible on dark side
-    const dotProduct = sunDirection.dot(new THREE.Vector3(0, 0, 1));
-    if (dotProduct > 0) {
-      cityLights.material.opacity = Math.max(0, 0.8 * (1 - dotProduct));
+    // the globe glides to its spot (a panel opening on a phone, the console stepping back)
+    if (Math.abs(goal.x - spot.x) + Math.abs(goal.y - spot.y) + Math.abs(goal.d - spot.d) > 0.3) {
+      const k = reduced ? 1 : 1 - Math.exp(-dt * spotRate);
+      spot.x += (goal.x - spot.x) * k;
+      spot.y += (goal.y - spot.y) * k;
+      spot.d += (goal.d - spot.d) * k;
+      showGlobeAtSpot();
     }
 
-    // Show night outlines when it's dark
-    nightOutlineMat.opacity = Math.max(0, (1 - dotProduct) * 0.6);
+    // update controls (the lean toward the mouse comes off first, so the controls only ever see their own orbit)
+    camera.position.sub(cameraLean);
+    if(controls) controls.update();
+    leanNow.lerp(leanTarget, Math.min(1, dt * 3.6));
+    camRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
+    camUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
+    cameraLean.set(0, 0, 0).addScaledVector(camRight, leanNow.x).addScaledVector(camUp, leanNow.y);
+    camera.position.add(cameraLean);
+    camera.lookAt(0, 0, 0);
+
+    // Day/night cycle: the sun stands where it really is over the earth this minute, so the lit half
+    // of the globe is the half that's in daylight right now. It turns with the earth.
+    if (now - sunCheckedAt > 30) { sunLocal.copy(sunOverEarth()); sunCheckedAt = now; }
+    sunWorld.copy(sunLocal).applyAxisAngle(Y_AXIS, earth.rotation.y);
+    sun.position.copy(sunWorld).multiplyScalar(200);
+
+    // City lights and night outlines show on the dark side only (each light by its own spot)
+    nightOutlineMat.uniforms.sunDir.value.copy(sunWorld);
+    cityMat.uniforms.sunLocal.value.copy(sunLocal);
+    cityMat.uniforms.lens.value = renderer.getDrawingBufferSize(bufferSize).y * 0.5 / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+    // city flicker
+    cityMat.uniforms.opacity.value = 0.8 * (0.95 + Math.abs(Math.sin(now*3.0))*0.05);
 
     // rotate stuff
     if (!isPaused) {
-      earth.rotation.y += 0.0016 * rotationSpeed;
-      clouds.rotation.y += 0.0011 * rotationSpeed;
-      atmosphere.rotation.y += 0.0009 * rotationSpeed;
-      nightOutline.rotation.y += 0.0016 * rotationSpeed;
+      earth.rotation.y += 0.0016 * rotationSpeed * step;
+      clouds.rotation.y += (0.0011 + mix.atmos * 0.0022) * rotationSpeed * step;
+      atmosphere.rotation.y += 0.0009 * rotationSpeed * step;
     }
 
     // Animate stars
     if (stars.length > 0) {
       stars.forEach(star => {
-        star.rotation.y += 0.0001 * rotationSpeed;
-        star.rotation.x += 0.0002 * rotationSpeed;
+        star.rotation.y += 0.0001 * rotationSpeed * step;
+        star.rotation.x += 0.0002 * rotationSpeed * step;
       });
     }
 
     // Animate network nodes
     networkNodes.forEach((node, i) => {
-      const scale = 1 + Math.sin(now * 3 + i * 0.5) * 0.3;
+      const scale = (1 + Math.sin(now * 3 + i * 0.5) * 0.3) * (1 + mix.network * 0.5);
       node.scale.set(scale, scale, scale);
       node.material.opacity = 0.6 + Math.sin(now * 4 + i * 0.7) * 0.3;
     });
@@ -1747,48 +2610,6 @@ function initScene() {
       }
     });
 
-    // Animate connection lines - DISABLED (static lines removed)
-    // connectionLines.forEach((line, i) => {
-    //   if (line.material.opacity > 0.1) {
-    //     line.material.opacity = 0.2 + Math.sin(now * 3 + i * 0.5) * 0.1;
-    //   }
-    // });
-
-
-    // Animate raccoon operations - DISABLED (static operations removed)
-    // raccoonOperations.forEach((op, i) => {
-    //   if (op.path) {
-    //     // This is a raccoon moving along a path
-    //     op.userData.progress += op.userData.speed * rotationSpeed;
-    //     if (op.userData.progress > 1) op.userData.progress = 0;
-    //
-    //     const idx = Math.floor(op.userData.progress * (op.userData.path.length - 1));
-    //     const nextIdx = Math.min(idx + 1, op.userData.path.length - 1);
-    //
-    //     const current = op.userData.path[idx];
-    //     const next = op.userData.path[nextIdx];
-    //     const t = (op.userData.progress * (op.userData.path.length - 1)) - idx;
-    //
-    //     const pos = new THREE.Vector3();
-    //     pos.copy(current).lerp(next, t);
-    //     op.position.copy(pos);
-    //
-    //     // Make raccoon pulse
-    //     const scale = 1 + Math.sin(now * 5 + op.userData.phase) * 0.2;
-    //     op.scale.set(scale, scale, scale);
-    //   } else {
-    //     // This is a connection line
-    //     if (op.material.opacity > 0.1) {
-    //       op.material.opacity = 0.4 + Math.sin(now * 4 + i * 0.7) * 0.2;
-    //     }
-    //   }
-    // });
-
-    // city flicker
-    if (cityLights.material.opacity > 0.1) {
-      cityLights.material.opacity *= 0.95 + Math.abs(Math.sin(now*3.0))*0.05;
-    }
-
     // sats
     sats.forEach((o,i)=>{
       const a = now*o.speed + o.phase;
@@ -1797,16 +2618,31 @@ function initScene() {
       o.s.position.copy(pos);
     });
 
-    if(composer) {
+    // the five views (connection lines, raccoon operations, heat, structure, scan)
+    runViews(now, dt, step);
+
+    if(composer && bloomOn && !bloomTooHeavy) {
       composer.render();
     } else {
       renderer.render(scene, camera);
     }
   }
+
+  // start size, then the first frame
+  resizeGlobe();
   animate();
 
-  // start size
-  resizeGlobe();
+  // For checking the page by hand or by script: turn a longitude (or the sun) to face the camera,
+  // and read where the globe sits.
+  const turnTo = (v) => { earth.rotation.y = Math.atan2(camera.position.x, camera.position.z) - Math.atan2(v.x, v.z); };
+  window.__globe = {
+    face: (lat, lon) => turnTo(placeOnGlobe(lat, lon, 1)),
+    faceSun: () => turnTo(sunLocal),
+    faceNight: () => turnTo(sunLocal.clone().negate()),
+    spot: () => ({ x: spot.x, y: spot.y, d: spot.d, w: viewW, h: viewH }),
+    pause: (on) => { isPaused = on; },
+    light: { sun, nightFill }
+  };
 
   // Start alert system
   setInterval(triggerRandomAlert, 10000);
@@ -1820,6 +2656,7 @@ function initScene() {
 // Global functions for settings
 function resetCamera() {
   if(controls) {
+    if(cameraLean) cameraLean.set(0, 0, 0);
     controls.reset();
     showAlert("View Reset", "Camera position reset", "🔄");
   }
@@ -1842,58 +2679,83 @@ function clearAlerts() {
 
 // Initialize everything when DOM is ready
 window.addEventListener('DOMContentLoaded', () => {
-  // Wait a bit for scripts to load
-  setTimeout(() => {
-    initScene();
-    
+  // The map was asked for as the page began loading; the scene is built on it as soon as it's here.
+  earthMap.then((map) => {
+    // The site menu: the same corner button and slide-out drawer as the rest of RG HQ, built
+    // from the one shared list of links. It goes in first so the globe is fitted around its button.
+    if (typeof SiteNavigation !== 'undefined') {
+      SiteNavigation.buildDrawer(window.location.pathname.replace(/index\.html$/, '').replace(/\.html$/, '').replace(/\/$/, '') || '/');
+    }
+
+    initScene(map);
+
+    // Settings are kept between visits, in this browser only.
+    const SAVE_KEY = 'rg-screensaver';
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(SAVE_KEY)) || {}; } catch (e) {}
+    const keep = (key, value) => { saved[key] = value; try { localStorage.setItem(SAVE_KEY, JSON.stringify(saved)); } catch (e) {} };
+    const pressable = (el) => el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); }
+    });
+
     // Settings panel controls
     const rotationSlider = document.getElementById('rotation-slider');
     const rotationValue = document.getElementById('rotation-value');
-    
+    rotationSlider.setAttribute('aria-label', 'ROTATION SPEED');
+    if (typeof saved.rotation === 'number') rotationSlider.value = saved.rotation;
+    rotationSpeed = rotationSlider.value / 100;
+    rotationValue.textContent = rotationSlider.value + '%';
+
     rotationSlider.addEventListener('input', (e) => {
       rotationSpeed = e.target.value / 100;
       rotationValue.textContent = e.target.value + '%';
+      keep('rotation', +e.target.value);
     });
-    
+
     // Toggle switches
-    document.getElementById('bloom-toggle').addEventListener('click', function() {
-      this.classList.toggle('active');
-      if(composer) {
-        composer.enabled = this.classList.contains('active');
-      }
-    });
-    
-    document.getElementById('lights-toggle').addEventListener('click', function() {
-      this.classList.toggle('active');
-      if(cityLights) {
-        cityLights.visible = this.classList.contains('active');
-      }
-    });
-    
-    document.getElementById('lines-toggle').addEventListener('click', function() {
-      this.classList.toggle('active');
-      const isActive = this.classList.contains('active');
+    function wireSwitch(id, key, apply){
+      const el = document.getElementById(id);
+      const label = el.parentElement.querySelector('.small');
+      el.setAttribute('role', 'switch');
+      el.tabIndex = 0;
+      if (label) el.setAttribute('aria-label', label.textContent);
+      const set = (on) => { el.classList.toggle('active', on); el.setAttribute('aria-checked', on); apply(on); };
+      el.addEventListener('click', () => { const on = !el.classList.contains('active'); set(on); keep(key, on); });
+      pressable(el);
+      set(saved[key] !== false);
+    }
+    wireSwitch('bloom-toggle', 'bloom', (on) => { bloomOn = on; });
+    wireSwitch('lights-toggle', 'lights', (on) => { if(cityLights) cityLights.visible = on; });
+    wireSwitch('lines-toggle', 'lines', (on) => {
+      linesOn = on;
       // Toggle connection lines
       connectionLines.forEach(line => {
-        line.visible = isActive;
+        line.visible = on;
       });
     });
-    
+
     // HUD interactivity
-    document.querySelectorAll('.btn').forEach(b=>{
-      b.addEventListener('click', (e)=>{
-        // A .btn can now do one of three things: go somewhere (data-href),
-        // open a panel (data-panel), or run its own onclick (Reset Camera,
-        // Pause, Clear Alerts). Those last ones have neither attribute, so
-        // bail rather than calling getElementById(undefined).
-        if (b.dataset.href) { window.location.href = b.dataset.href; return; }
-        const id = b.dataset.panel;
-        if (!id) return;
-        const panel = document.getElementById(id);
-        if (!panel) return;
-        document.querySelectorAll('.popup').forEach(p=>p.classList.remove('active'));
-        panel.classList.add('active');
+    // Each tab opens its panel and turns the globe to that panel's view. Pressing it again, the
+    // panel's close button, or Esc puts both away. Keys 1 to 6 press the tabs.
+    const tabs = [...document.querySelectorAll('.bottom .btn[data-panel]')];
+    const panels = [...document.querySelectorAll('.popup')];
+    function openPanel(id){
+      panels.forEach(p => p.classList.toggle('active', p.id === id));
+      tabs.forEach(t => {
+        const on = t.dataset.panel === id;
+        t.classList.toggle('active', on);
+        t.setAttribute('aria-expanded', on);
       });
+      setView(id);
+      placeGlobe(false);
+    }
+    tabs.forEach(b=>{
+      b.setAttribute('role', 'button');
+      b.tabIndex = 0;
+      b.setAttribute('aria-controls', b.dataset.panel);
+      b.setAttribute('aria-expanded', 'false');
+      b.addEventListener('click', ()=> openPanel(b.classList.contains('active') ? null : b.dataset.panel));
+      pressable(b);
     });
 
     // Mark the nav link for the page we're on.
@@ -1907,9 +2769,20 @@ window.addEventListener('DOMContentLoaded', () => {
 
     // close buttons for popups
     document.querySelectorAll('.close-btn').forEach(btn=>{
-      btn.addEventListener('click', (e)=>{
-        btn.parentElement.classList.remove('active');
-      });
+      btn.setAttribute('role', 'button');
+      btn.tabIndex = 0;
+      btn.setAttribute('aria-label', 'Close');
+      btn.addEventListener('click', ()=> openPanel(null));
+      pressable(btn);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (document.body.classList.contains('nav-open')) return;   // the menu has the keys while it's open
+      if (e.key === 'Escape') { openPanel(null); return; }
+      if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      const tab = tabs.find(t => t.dataset.key === e.key);
+      if (tab) tab.click();
     });
 
     // HUD animated values
@@ -1977,18 +2850,29 @@ window.addEventListener('DOMContentLoaded', () => {
     }
     radarTick();
 
-    // Camera slight parallax on mouse
-    document.getElementById('app').addEventListener('mousemove', (e)=>{
-      if(camera && scene) {
-        const rect = document.getElementById('app').getBoundingClientRect();
-        const nx = ((e.clientX - rect.left) / rect.width) - 0.5;
-        const ny = ((e.clientY - rect.top) / rect.height) - 0.5;
-        camera.position.x += (nx*40 - camera.position.x) * 0.06;
-        camera.position.y += (-ny*40 - camera.position.y) * 0.06;
-        camera.lookAt(0,0,0);
-      }
-    });
-  }, 500); // Wait 500ms for scripts to load
+    // Left alone for a minute, the console steps back and the globe has the screen; any touch, key
+    // or mouse move brings it all back. (?idle=10 in the address makes it ten seconds.)
+    const idleAfter = (parseFloat(new URLSearchParams(window.location.search).get('idle')) || 60) * 1000;
+    const appEl = document.getElementById('app');
+    const menuBtn = document.querySelector('.nav-menu-btn');
+    let idleTimer = 0;
+    function rest(){
+      if (document.body.classList.contains('nav-open')) { wake(); return; }
+      appEl.classList.add('idle');
+      if (menuBtn) menuBtn.classList.add('idle');
+      setIdle(true);
+    }
+    function wake(){
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(rest, idleAfter);
+      if (!isIdle) return;
+      appEl.classList.remove('idle');
+      if (menuBtn) menuBtn.classList.remove('idle');
+      setIdle(false);
+    }
+    ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(name => window.addEventListener(name, wake, { passive: true }));
+    wake();
+  });
 });
 </script>
 </body>
