@@ -464,3 +464,33 @@ html[data-directory-size="large"] .directory-page {
         background: var(--bg-primary);
     }
 }
+
+/* === The picture wall: a section of the site's own pieces shows each one as a picture card, a still of the piece
+   filling the card with its name and line on a shade at the foot. (External keeps the list above.) === */
+.directory-section:has(.wall) h2 { padding-left: 0.2rem; }
+/* With a wall on the page the sections stack one under another across the page's whole width (a wider page than
+   the list had), so each section's pictures sit several to a row. */
+.directory-page:has(.wall) { width: min(100%, 1320px); }
+.directory-page:has(.wall) .directory-grid { grid-template-columns: minmax(0, 1fr); gap: 2.75rem; }
+.directory-page:has(.wall) .directory-section--hq { grid-column: auto; }
+.link-grid.wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.9rem; border-top: 0; }
+.link-grid.wall::before, .link-grid.wall .directory-trace { display: none; }
+.link-grid.wall .link-card { display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; aspect-ratio: 4 / 3; min-height: 0; padding: 0; overflow: hidden; border: 1px solid var(--directory-rule-soft); border-radius: var(--radius-md); background: #05060c; transition: border-color var(--transition-fast), box-shadow var(--transition-fast); }
+.link-grid.wall .link-card::after { z-index: 1; opacity: 1; transform: none; transition: none; background: linear-gradient(to top, rgba(5, 6, 12, 0.94) 0%, rgba(5, 6, 12, 0.6) 30%, rgba(5, 6, 12, 0) 58%); }
+.link-shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(0.95) brightness(0.96); transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1), filter var(--transition-base); }
+.link-grid.wall .link-icon { display: none; }
+.link-grid.wall .link-copy, .link-grid.wall .link-card > .link-text { position: relative; z-index: 2; padding: 0.8rem 0.9rem; transform: none; }
+.link-grid.wall .link-detail { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.link-grid.wall .link-card:hover, .link-grid.wall .link-card:focus-visible { border-color: var(--accent); box-shadow: 0 12px 30px var(--accent-soft); }
+.link-grid.wall .link-card:hover .link-shot, .link-grid.wall .link-card:focus-visible .link-shot { transform: scale(1.05); filter: none; }
+.link-grid.wall .link-card:hover > .link-text, .link-grid.wall .link-card:hover .link-copy, .link-grid.wall .link-card:focus-visible > .link-text, .link-grid.wall .link-card:focus-visible .link-copy { transform: none; }
+/* the one piece with no picture (private) sits in the wall as a plain glass card */
+.link-grid.wall .link-card.is-private { justify-content: center; align-items: flex-start; background: var(--glass-bg); }
+.link-grid.wall .link-card.is-private::after { display: none; }
+.link-grid.wall .link-card.is-private .link-icon { display: grid; margin-left: 0.4rem; }
+@media (max-width: 600px) {
+    .link-grid.wall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+    .link-grid.wall .link-copy, .link-grid.wall .link-card > .link-text { padding: 0.6rem 0.7rem; }
+}
+@media (prefers-reduced-motion: reduce) { .link-shot { transition: none; } .link-grid.wall .link-card:hover .link-shot { transform: none; } }
+.directory-page:has(.wall) .directory-section:not(:has(.wall)) { max-width: 34rem; }

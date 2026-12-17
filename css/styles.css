@@ -226,6 +226,7 @@ body::before {
    page (presence of .clock-section). Any input event removes .idle. */
 body.idle { cursor: none; }
 body.idle .navbar,
+body.idle .home-ways,
 body.idle .weather-pill,
 body.idle .date-display,
 body.idle .time-meta {
@@ -824,6 +825,50 @@ html[data-directory-size="large"] { --home-text: 1.16; }
   color: var(--text-secondary);
   transition: all var(--transition-fast);
 }
+
+/* === Ways in: one row under the weather, a door for each part of the site === */
+.home-ways {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-xs);
+  width: 100%;
+  margin-top: calc(-1 * var(--space-md));
+  transition: opacity 600ms ease;
+}
+.home-way {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 10px 8px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--glass-bg);
+  backdrop-filter: blur(10px);
+  text-align: center;
+  text-decoration: none;
+  transition: border-color var(--transition-fast), background var(--transition-fast), transform var(--transition-base);
+}
+.home-way-name { font-size: calc(0.875rem * var(--home-text, 1)); font-weight: 500; color: var(--text-primary); }
+.home-way-line { font-family: 'JetBrains Mono', monospace; font-size: 0.56rem; line-height: 1.5; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-tertiary); }
+.home-way:hover, .home-way:focus-visible { border-color: var(--accent); background: var(--glass-highlight); transform: translateY(-2px); outline: none; }
+@media (max-width: 768px) {
+  .home-ways { gap: 6px; }
+  .home-way { padding: 8px 2px; border-radius: var(--radius-sm); }
+  .home-way-name { font-size: calc(0.78rem * var(--home-text, 1)); }
+  .home-way-line { display: none; }   /* names only on a phone */
+}
+
+/* The real sun and moon on the compass: each rides the rim at the bearing where it stands over HQ right now,
+   faint while it's below the horizon. The moon shows its real phase, lit side toward the sun's mark. */
+.sky-sun { fill: #f6c56b; filter: drop-shadow(0 0 3px rgba(246, 197, 107, 0.85)); transition: opacity 600ms ease; }
+.sky-moon { filter: drop-shadow(0 0 2.5px rgba(241, 236, 221, 0.55)); transition: opacity 600ms ease; }
+.sky-moon circle { fill: rgba(150, 160, 180, 0.34); }
+.sky-moon path { fill: #f1ecdd; }
 
 .weather-pill:hover {
   border-color: var(--glass-border-hover);

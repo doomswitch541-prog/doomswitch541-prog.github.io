@@ -25,6 +25,76 @@ function renderThemeButtons() {
     ].map(([theme, label]) => `<button data-theme="${theme}"${theme === 'auto' ? ' class="active"' : ''}>${label}</button>`).join('');
 }
 
+// === The real sky over HQ ===
+// Where the sun and the moon stand right now, seen from the site's own point (the campus the weather pill reads).
+// The backgrounds follow the real sun, and the home page's compass carries both, the moon in its real phase.
+// Low-precision sums, good to a degree or two; the same ones the screensaver's globe uses.
+const Sky = {
+    RAD: Math.PI / 180,
+    // the spot on the earth the sun is straight above, in degrees
+    sunPoint(date = new Date()) {
+        const day = (date - Date.UTC(date.getUTCFullYear(), 0, 0)) / 864e5;
+        const b = 2 * Math.PI * (day - 81) / 365;
+        const ahead = 9.87 * Math.sin(2 * b) - 7.53 * Math.cos(b) - 1.5 * Math.sin(b);      // minutes the sun runs ahead of the clock
+        const hours = date.getUTCHours() + date.getUTCMinutes() / 60 + date.getUTCSeconds() / 3600;
+        return { lat: 23.44 * Math.sin(b), lon: -15 * (hours - 12 + ahead / 60) };
+    },
+    // the spot the moon is straight above
+    moonPoint(date = new Date()) {
+        const R = this.RAD, d = (date - Date.UTC(2000, 0, 1, 12)) / 864e5;
+        const lam = (218.316 + 13.176396 * d + 6.289 * Math.sin((134.963 + 13.064993 * d) * R)) * R;
+        const beta = 5.128 * Math.sin((93.272 + 13.229350 * d) * R) * R, eps = 23.439 * R;
+        const x = Math.cos(beta) * Math.cos(lam);
+        const y = Math.cos(eps) * Math.cos(beta) * Math.sin(lam) - Math.sin(eps) * Math.sin(beta);
+        const z = Math.sin(eps) * Math.cos(beta) * Math.sin(lam) + Math.cos(eps) * Math.sin(beta);
+        const turned = 280.46061837 + 360.98564736629 * d;
+        return { lat: Math.asin(z) / R, lon: (((Math.atan2(y, x) / R - turned) % 360) + 540) % 360 - 180 };
+    },
+    // from the site's point: compass bearing (0 = north, clockwise), height above the horizon, and whether it's past its high point
+    seen(point) {
+        const R = this.RAD, lat = HomeWeather.latitude * R, dec = point.lat * R, h = (HomeWeather.longitude - point.lon) * R;
+        const height = Math.asin(Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(h));
+        const bearing = Math.atan2(-Math.sin(h) * Math.cos(dec), Math.sin(dec) * Math.cos(lat) - Math.cos(dec) * Math.sin(lat) * Math.cos(h));
+        return { bearing: (bearing / R + 360) % 360, height: height / R, west: Math.sin(h) > 0 };
+    },
+    // the angle between two of those spots as seen from the earth's middle (sun to moon: 0 = new moon, 180 = full)
+    apart(a, b) {
+        const R = this.RAD;
+        return Math.acos(Math.max(-1, Math.min(1, Math.sin(a.lat * R) * Math.sin(b.lat * R) + Math.cos(a.lat * R) * Math.cos(b.lat * R) * Math.cos((a.lon - b.lon) * R)))) / R;
+    },
+};
+
+// The sun and the moon on the home page's compass: each sits on the rim at its real bearing, faint below the horizon.
+const SkyMarks = {
+    init() {
+        const svg = document.querySelector('.compass-svg');
+        if (!svg) return;
+        const make = (tag, attrs = {}) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+        const group = make('g', { class: 'sky-marks', 'aria-hidden': 'true' });
+        this.sun = make('circle', { r: 4.2, class: 'sky-sun' });
+        this.moon = make('g', { class: 'sky-moon' });
+        this.moonLit = make('path');
+        this.moon.append(make('circle', { r: 4.6 }), this.moonLit);
+        group.append(this.sun, this.moon);
+        svg.insertBefore(group, svg.querySelector('#hour-hand'));   // under the clock's hands
+        this.update();
+        setInterval(() => this.update(), 60000);
+    },
+    update() {
+        const sunAt = Sky.sunPoint(), moonAt = Sky.moonPoint();
+        const sun = Sky.seen(sunAt), moon = Sky.seen(moonAt);
+        const rim = (bearing) => { const a = bearing * Sky.RAD; return [100 + 94 * Math.sin(a), 100 - 94 * Math.cos(a)]; };
+        const [sx, sy] = rim(sun.bearing), [mx, my] = rim(moon.bearing);
+        this.sun.setAttribute('cx', sx.toFixed(2)); this.sun.setAttribute('cy', sy.toFixed(2));
+        this.sun.style.opacity = sun.height > -1 ? 1 : 0.28;
+        // the lit half is drawn to the right and cut by the moon's own shadow line, then turned to face the sun's mark
+        const k = Math.cos(Sky.apart(sunAt, moonAt) * Sky.RAD), r = 4.6;
+        this.moonLit.setAttribute('d', `M0 ${-r}A${r} ${r} 0 0 1 0 ${r}A${(Math.abs(k) * r).toFixed(2)} ${r} 0 0 ${k > 0 ? 0 : 1} 0 ${-r}Z`);
+        this.moon.setAttribute('transform', `translate(${mx.toFixed(2)} ${my.toFixed(2)}) rotate(${(Math.atan2(sy - my, sx - mx) / Sky.RAD).toFixed(1)})`);
+        this.moon.style.opacity = moon.height > -1 ? 1 : 0.32;
+    },
+};
+
 // === Theme Management ===
 const ThemeManager = {
     currentTheme: 'auto',
@@ -116,6 +186,16 @@ const ThemeManager = {
 
     //   06:00–11:59 → day · 12:00–16:59 → afternoon
     //   17:00–19:59 → evening · 20:00–05:59 → night
+    // Auto follows the real sun over HQ: night until it nears the horizon, day through the morning, afternoon once
+    // it's past its high point, evening as it comes down to set, night again once it's well under.
+    pickThemeForSun() {
+        const sun = Sky.seen(Sky.sunPoint());
+        if (sun.height < -6) return 'night';
+        if (!sun.west) return 'day';
+        return sun.height > 14 ? 'afternoon' : 'evening';
+    },
+
+    // (the old fixed hours, kept for reference)
     pickThemeForHour(hour) {
         if (hour >= 6 && hour < 12) return 'day';
         if (hour >= 12 && hour < 17) return 'afternoon';
@@ -125,7 +205,7 @@ const ThemeManager = {
 
     updateTimeBasedTheme() {
         if (this.currentTheme !== 'auto') return;
-        const next = this.pickThemeForHour(new Date().getHours());
+        const next = this.pickThemeForSun();
         if (next !== this.activeTheme) this.applyConcreteTheme(next);
     },
 
@@ -463,5 +543,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (document.getElementById('hours')) ClockManager.init();
     IdleManager.init();
     HomeWeather.init();
+    SkyMarks.init();
     EffectSwitch.init();
 });
