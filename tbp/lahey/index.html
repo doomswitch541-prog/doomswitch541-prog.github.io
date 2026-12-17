@@ -12,14 +12,14 @@
     <meta property="og:title" content="The Liquor Weather Report">
     <meta property="og:description" content="Sunnyvale's official shitwind forecast, filed from the Park Supervisor's office. The barometer is drunk, and the barometer is usually right. I am the liquor.">
     <meta property="og:url" content="https://doomswitch541-prog.github.io/tbp/lahey/">
-    <meta property="og:image" content="https://doomswitch541-prog.github.io/assets/og/lahey.png">
+    <meta property="og:image" content="https://doomswitch541-prog.github.io/assets/og/lahey.png?v=2">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="The Liquor Weather Report — a Sunnyvale storm bulletin with the liquor-pressure gauge pinned at Full Shiticane.">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="The Liquor Weather Report">
     <meta name="twitter:description" content="Sunnyvale's shitwind forecast. The barometer is drunk, and it's usually right. I am the liquor.">
-    <meta name="twitter:image" content="https://doomswitch541-prog.github.io/assets/og/lahey.png">
+    <meta name="twitter:image" content="https://doomswitch541-prog.github.io/assets/og/lahey.png?v=2">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500&family=League+Gothic&family=Libre+Caslon+Text:ital@0;1&display=swap" rel="stylesheet">
@@ -491,6 +491,172 @@
             *, *::before, *::after { animation: none !important; transition: none !important; }
             #wind-field { display: none; }
         }
+
+        /* ==================================================================================================
+           BROADCAST DESK. The page as the weather desk of a late-night local broadcast, built from the
+           design-language library (assets/design-languages):
+             01 NERV Tactical ........ the grammar and the palette: a strong top band, a bottom status band (the
+                                       lower third), a side rail that orients, a calm idle screen where only
+                                       events move; ok steel-green, watch amber, alert red, muted slate, one
+                                       command-amber accent, all on a near-black ground
+             04 EICAS Flightdeck ..... the dial: a banded scale (normal, the pocket, caution, warning) with a gap
+                                       at each of the report's level edges, a tick every five, a marker at
+                                       the pocket, a readout that takes the state's colour
+             23 Typography + Rhythm .. capitals and fixed-width values for system labels, sentence case for
+                                       what gets said
+             31 Incandescent Bloom ... the one lit thing: the dial's hub, lit from behind, hotter as the
+                                       pressure climbs; matte faces everywhere else, one lit rim
+             18 Motion Choreography .. 150 ms feedback, 320 ms standard, the needle's 900 ms sweep as the one
+                                       cinematic move; anchors hold still
+           State is never colour alone: the advisory's mark changes shape with it. The page's typefaces, its
+           words and its winds are as they were.
+           ================================================================================================== */
+        :root {
+            --color-navy: #060a14; --color-navy-up: #0c1424; --color-line: rgba(170, 180, 200, 0.2); --color-line-strong: rgba(196, 202, 216, 0.3);
+            --color-text: #e4dcc6; --color-text-muted: #8b90a0;
+            --state-ok: #5a9a84; --state-pocket: #c9a13a; --state-watch: #cf7a34; --state-alert: #cf4a3b; --state-now: var(--state-ok);
+            --motion-fast: 150ms; --motion-base: 320ms; --motion-cinematic: 900ms; --ease-enter: cubic-bezier(.2, .8, .2, 1);
+            /* the page's own colour names, re-tuned, so its older rules follow */
+            --trailer-green: #0c1424; --deep-green: #060a14; --paper: #e4dcc6; --paper-dim: #8b90a0; --amber: #b98a2f; --amber-hot: #d9a441; --brown: #060a14;
+            --menu-accent: #d9a441; --menu-ink: #e4dcc6; --menu-line: rgba(196, 202, 216, 0.22); --menu-bg: rgba(6, 10, 20, 0.97); --menu-font: 'IBM Plex Mono', monospace;
+        }
+        :root { --type-label: clamp(0.64rem, 0.56rem + 0.2vw, 0.72rem); }
+        :root[data-state='pocket'] { --state-now: var(--state-pocket); }
+        :root[data-state='watch'] { --state-now: var(--state-watch); }
+        :root[data-state='alert'] { --state-now: var(--state-alert); }
+
+        /* the picture: near-black midnight blue, the faint columns the page always had, and a warm patch behind the dial that
+           grows with the reading (the scene lights with the control) */
+        html { background: var(--color-navy); }
+        body {
+            color: var(--color-text);
+            background:
+                linear-gradient(90deg, rgba(170, 180, 200, 0.035) 1px, transparent 1px) 0 0 / 4rem 100%,
+                radial-gradient(circle at 74% 40%, rgba(217, 164, 65, calc(var(--gust) * .09)), transparent 30rem),
+                radial-gradient(120% 90% at 70% 18%, #101c38 0%, rgba(16, 28, 56, 0) 60%),
+                linear-gradient(170deg, #0c1424, var(--color-navy) 70%);
+        }
+        body::after { opacity: 0.5; mix-blend-mode: normal; background-image: repeating-linear-gradient(0deg, rgba(2, 6, 24, 0.3) 0 1px, rgba(2, 6, 24, 0) 1px 3px); }   /* scanlines, still */
+
+        /* top band */
+        .bureau-line { padding: 0.75rem 1rem; border: 0; border-bottom: 1px solid var(--color-line-strong); background: linear-gradient(180deg, rgba(12, 20, 36, 0.92), rgba(12, 20, 36, 0.5)); color: var(--color-text-muted); font-size: clamp(0.6rem, 1vw, 0.7rem); font-variant-numeric: tabular-nums; }
+        .bureau-line strong { color: var(--amber-hot); }
+        .bureau-line span:last-child { color: var(--color-text); }
+
+        /* the active-state chip: its mark takes the state's colour and its shape (round, diamond, triangle, square) */
+        .alert { font-size: var(--type-label); align-self: flex-start; gap: 0.7rem; margin-bottom: 1.3rem; padding: 0.44rem 0.9rem 0.44rem 0.72rem; border: 1px solid var(--color-line-strong); border-left: 3px solid var(--state-now); color: var(--color-text); background: rgba(12, 20, 36, 0.6); transition: border-color var(--motion-base) var(--ease-enter); }
+        .alert::before { width: 0.62rem; height: 0.62rem; background: var(--state-now); box-shadow: none; clip-path: circle(50%); transition: clip-path var(--motion-base) var(--ease-enter), background var(--motion-base) var(--ease-enter); }
+        :root[data-state='pocket'] .alert::before { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+        :root[data-state='watch'] .alert::before { clip-path: polygon(50% 4%, 100% 96%, 0 96%); }
+        :root[data-state='alert'] .alert::before { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+
+        /* the title: matte, its three lines set so the capitals clear each other */
+        h1 { line-height: 0.75; }
+        h1 span { text-shadow: none; }
+        .seal { border-color: var(--color-line-strong); }
+        .byline blockquote { color: var(--color-text); }
+        .byline cite { font-size: var(--type-label); }
+
+        /* the scene: the title on the left, the dial (the one anchor) on the right, the status band across under both */
+        .hero { grid-template-rows: 1fr auto; row-gap: clamp(0.9rem, 2.4vh, 1.8rem); border-bottom: 0; }
+        .report-copy { grid-column: 1; grid-row: 1; border-right: 1px solid var(--color-line); }
+        .station { display: contents; }
+        .station-label { position: static; inset: auto; grid-column: 2; grid-row: 1; justify-self: end; align-self: center; transform: none; writing-mode: vertical-rl; padding-left: 0.7rem; border-left: 1px solid var(--color-line); color: var(--color-text-muted); font-size: clamp(0.56rem, 0.8vw, 0.64rem); }
+
+        /* the dial. The face, the ground outside the tick ring, the blank below the sweep, the marker at the
+           pocket (62), heavier ticks at the quarters, a tick every five. The banded scale is .gauge-arc, over these. */
+        .gauge {
+            --bands: conic-gradient(from -22deg, var(--state-ok) 0 48.8deg, var(--color-navy) 48.8deg 49.8deg, var(--state-ok) 49.8deg 93.6deg, var(--color-navy) 93.6deg 94.6deg, var(--state-ok) 94.6deg 122.7deg, var(--color-navy) 122.7deg 123.7deg, var(--state-pocket) 123.7deg 160.8deg, var(--color-navy) 160.8deg 161.8deg, var(--state-watch) 161.8deg 192.1deg, var(--color-navy) 192.1deg 193.1deg, var(--state-alert) 193.1deg 224deg, rgba(6, 10, 20, 0) 224deg);
+            grid-column: 2; grid-row: 1; align-self: center; justify-self: center;
+            width: min(100%, 28rem, 44vh); margin: 1rem 2.6rem 1rem 1rem;
+            border: 1px solid var(--color-line-strong);
+            background:
+                radial-gradient(circle closest-side, var(--color-navy) 0 73.6%, rgba(6, 10, 20, 0) 74%),
+                radial-gradient(circle closest-side, rgba(6, 10, 20, 0) 0 86%, var(--color-navy) 86.4%),
+                conic-gradient(from -22deg, rgba(6, 10, 20, 0) 0 224.7deg, var(--color-navy) 224.7deg 359.3deg, rgba(6, 10, 20, 0) 359.3deg),
+                conic-gradient(from 115.68deg, var(--state-pocket) 0 2.4deg, rgba(201, 161, 58, 0) 2.4deg),
+                repeating-conic-gradient(from -22.65deg, #e4dcc6 0 1.3deg, rgba(228, 220, 198, 0) 1.3deg 56deg),
+                repeating-conic-gradient(from -22.3deg, rgba(228, 220, 198, 0.78) 0 0.6deg, rgba(228, 220, 198, 0) 0.6deg 11.2deg),
+                var(--color-navy);
+            box-shadow: 0 0 0 6px var(--color-navy), 0 0 0 7px var(--color-line);
+        }
+        /* the scale's two end labels, each at its own end of the scale */
+        .gauge::before, .gauge::after { left: auto; right: 72%; transform: none; color: var(--color-text-muted); font-size: clamp(0.56rem, 0.9vw, 0.66rem); letter-spacing: 0.14em; }
+        .gauge::before { top: 0; }
+        .gauge::after { top: auto; bottom: 0; color: var(--amber-hot); }
+        /* the banded scale: all four bands, dimmed past the needle */
+        .gauge-arc {
+            inset: 0; filter: none;
+            background: conic-gradient(from -22deg, rgba(6, 10, 20, 0) calc(var(--arc) * 2.24deg), rgba(6, 10, 20, 0.72) 0 224deg, rgba(6, 10, 20, 0) 0), var(--bands);
+            -webkit-mask: radial-gradient(closest-side, transparent 88%, #000 88.4%, #000 94.6%, transparent 95%);
+            mask: radial-gradient(closest-side, transparent 88%, #000 88.4%, #000 94.6%, transparent 95%);
+            transition: --arc var(--motion-cinematic) cubic-bezier(.18, .8, .22, 1);
+        }
+        /* the bloom: light from behind the hub, wide and soft, stronger as the pressure climbs */
+        .needle-wrap::before { content: ''; position: absolute; left: 50%; top: 50%; width: 74%; height: 74%; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(closest-side, rgba(255, 200, 90, 0.55), rgba(255, 165, 45, 0.22) 45%, transparent 72%), radial-gradient(closest-side, rgba(255, 240, 210, 0.5), transparent 38%); filter: blur(10px); opacity: calc(0.05 + var(--pressure) * 0.0088); transition: opacity var(--motion-base) ease-out; pointer-events: none; }
+        .needle { width: 47%; height: 3px; margin-top: -1px; background: linear-gradient(90deg, rgba(228, 220, 198, 0.2), #e4dcc6 36%); box-shadow: none; }
+        .gauge-center { border: 1px solid var(--color-line-strong); border-top-color: rgba(255, 214, 140, calc(0.22 + var(--pressure) * 0.0076)); color: var(--state-now); background: #0d1526; box-shadow: none; font-variant-numeric: tabular-nums; transition: color var(--motion-base) var(--ease-enter), border-color var(--motion-base) ease-out; }
+        /* the unit, in the one wedge of the face the needle never crosses */
+        .gauge-unit { top: 50%; bottom: auto; right: 64%; width: min-content; transform: translateY(-50%); color: var(--color-text-muted); font-size: clamp(0.56rem, 0.82vw, 0.62rem); line-height: 1.55; text-align: right; }
+
+        /* the bottom status band (the lower third): the forecast's name, what's said beside it,
+           and the title capsule in the library's own format at the far end */
+        .forecast-box { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: stretch; width: 100%; margin: 0; padding: 0; border: 1px solid var(--color-line-strong); border-top: 2px solid var(--state-now); background: linear-gradient(180deg, rgba(12, 20, 36, 0.94), rgba(9, 15, 28, 0.88)); transition: border-color var(--motion-base) var(--ease-enter); }
+        #forecast-title { grid-column: 1; grid-row: 1; display: flex; align-items: center; padding: 0.62rem 1.4rem 0.5rem 1.1rem; border-right: 1px solid var(--color-line); color: var(--amber-hot); font-size: clamp(2.2rem, 4.2vw, 3.4rem); white-space: nowrap; }
+        #forecast-copy { grid-column: 2; grid-row: 1; align-self: center; max-width: none; min-height: 0; margin: 0; padding: 0.6rem 1.4rem; color: var(--color-text); }
+        .forecast-meta { grid-column: 3; grid-row: 1; align-self: center; justify-content: flex-start; gap: 0.7rem; margin: 0; padding: 0 1.1rem 0 0.4rem; color: var(--color-text-muted); font-size: var(--type-label); font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .forecast-meta::before { content: '['; }
+        .forecast-meta::after { content: ']'; }
+        .forecast-meta span + span { color: var(--state-now); transition: color var(--motion-base) var(--ease-enter); }
+        .forecast-meta span + span::before { content: '//'; margin-right: 0.7rem; color: var(--color-text-muted); }
+
+        /* controls: a segment rail with a tick every five, and three flat keys */
+        .pressure-control label { color: var(--color-text-muted); font-size: var(--type-label); }
+        input[type='range']::-webkit-slider-runnable-track { height: 12px; background: linear-gradient(90deg, var(--state-now) 0 calc(var(--pressure) * 1%), rgba(170, 180, 200, 0.28) 0) 0 100% / 100% 2px no-repeat, repeating-linear-gradient(90deg, rgba(196, 202, 216, 0.5) 0 1px, rgba(196, 202, 216, 0) 1px 5%); }
+        input[type='range']::-webkit-slider-thumb { width: 5px; height: 1.6rem; margin-top: -0.45rem; border: 0; border-radius: 1px; background: #e4dcc6; box-shadow: 0 0 0 4px rgba(228, 220, 198, 0.12); }
+        input[type='range']::-moz-range-track { height: 12px; background: repeating-linear-gradient(90deg, rgba(196, 202, 216, 0.5) 0 1px, rgba(196, 202, 216, 0) 1px 5%); }
+        input[type='range']::-moz-range-progress { height: 2px; background: var(--state-now); }
+        input[type='range']::-moz-range-thumb { width: 5px; height: 1.6rem; border: 0; border-radius: 1px; background: #e4dcc6; box-shadow: 0 0 0 4px rgba(228, 220, 198, 0.12); }
+        .action { font-size: var(--type-label); border-color: var(--color-line-strong); color: var(--color-text); background: rgba(12, 20, 36, 0.55); transition: color var(--motion-fast) ease, background var(--motion-fast) ease, border-color var(--motion-fast) ease, transform var(--motion-fast) ease; }
+        .action.primary { border-color: var(--amber-hot); color: var(--amber-hot); background: rgba(217, 164, 65, 0.08); }
+        .action:hover, .action:focus-visible { border-color: var(--color-text); color: var(--color-text); background: rgba(22, 32, 54, 0.9); outline: none; }
+        .action:focus-visible { outline: 2px solid var(--amber-hot); outline-offset: 2px; }
+        .action.primary:hover, .action.primary:focus-visible { color: var(--color-navy); background: var(--amber-hot); border-color: var(--amber-hot); }
+        .action:active { transform: translateY(1px); }
+
+        /* the page's own row of links, on the picture's ground */
+        .sitenav { border-color: var(--color-line-strong); background: rgba(6, 10, 20, 0.88); }
+        .navlink { color: var(--color-text-muted); }
+
+        /* a wide screen holds the whole desk at once: the title gives way to the height that's there, and the
+           slider and keys sit clear of the row of links */
+        @media (min-width: 851px) {
+            .shell { display: flex; flex-direction: column; padding-bottom: max(5.4rem, calc(env(safe-area-inset-bottom) + 5rem)); }
+            .hero { flex: 1 1 auto; min-height: 0; }
+            h1 { font-size: clamp(5rem, min(15.5vw, calc(32.2dvh - 140px)), 14rem); }
+            .report-copy { padding-top: clamp(1rem, 2.6vh, 2.2rem); padding-bottom: clamp(0.6rem, 1.6vh, 1.4rem); }
+            .byline { margin-top: clamp(1rem, 2.4vh, 2.2rem); }
+            .controls { padding-top: clamp(1rem, 2.2vh, 1.8rem); }
+        }
+        @media (max-width: 1100px) {
+            h1 { font-size: clamp(5rem, min(15.5vw, calc(32.2dvh - 152px)), 14rem); }
+            .forecast-box { grid-template-columns: auto minmax(0, 1fr); }
+            .forecast-meta { grid-column: 1 / -1; grid-row: 1; padding: 0.5rem 1rem 0.45rem; }
+            #forecast-title, #forecast-copy { grid-row: 2; }
+        }
+        @media (max-width: 850px) {
+            h1 { font-size: clamp(6rem, 17vw, 14rem); }
+            .hero { grid-template-rows: auto auto auto; row-gap: 1.4rem; }
+            .report-copy { grid-column: 1; grid-row: 1; min-height: 0; border-right: 0; border-bottom: 0; padding-top: 1.6rem; padding-bottom: 0.2rem; }
+            .gauge { grid-column: 1; grid-row: 2; width: min(76vw, 21rem); margin: 1rem auto 1.1rem; }
+            .forecast-box { grid-column: 1; grid-row: 3; grid-template-columns: minmax(0, 1fr); }
+            .forecast-meta { grid-column: 1; grid-row: 1; }
+            #forecast-title { grid-column: 1; grid-row: 2; white-space: normal; border-right: 0; padding-bottom: 0; }
+            #forecast-copy { grid-column: 1; grid-row: 3; padding: 0.55rem 1.1rem 0.95rem; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .alert, .alert::before, .gauge-arc, .gauge-center, .needle-wrap::before, .forecast-box, .forecast-meta span + span, .action { transition: none; }
+        }
     </style>
     <link rel="stylesheet" href="/css/site-nav-drawer.css">
 </head>
@@ -654,6 +820,7 @@
                 title.textContent = current.title;
                 copy.textContent = current.lines[lineIndex];
                 code.textContent = current.code;
+                root.dataset.state = pressure > 86 ? 'alert' : pressure > 72 ? 'watch' : pressure > 55 ? 'pocket' : 'ok';
                 try { localStorage.setItem('rg-lahey-pressure', pressure); } catch (_) {}
             }
 
@@ -711,105 +878,126 @@
                 } catch (e) { /* the card still draws, in the fallbacks */ }
             }
 
+            // The share card is one frame of the same desk: the top band, the title, the banded dial with its
+            // readout in the state's colour, and the status band along the bottom carrying this reading.
             function drawLaheyCard() {
                 const pressure = Math.max(0, Math.min(100, Number(slider.value)));
                 const ctx = shareCanvas.getContext('2d');
-                const W = 1200, H = 630, padX = 76;
-                const PAPER = '#e7dcbd', DIM = 'rgba(231,220,189,.55)', AMBER = '#f0b650';
-                const MONO = '"IBM Plex Mono","Courier New",monospace', GOTHIC = '"League Gothic","Arial Narrow","Helvetica Neue",sans-serif';
+                const W = 1200, H = 630, padX = 64;
+                const NAVY = '#060a14', UP = '#0c1424', TEXT = '#e4dcc6', MUTED = '#8b90a0', LINE = 'rgba(196, 202, 216, 0.3)', AMBER = '#d9a441';
+                const STATE = { ok: '#5a9a84', pocket: '#c9a13a', watch: '#cf7a34', alert: '#cf4a3b' };
+                const stateName = pressure > 86 ? 'alert' : pressure > 72 ? 'watch' : pressure > 55 ? 'pocket' : 'ok', NOW = STATE[stateName];
+                const MONO = '"IBM Plex Mono","Courier New",monospace', GOTHIC = '"League Gothic","Arial Narrow","Helvetica Neue",sans-serif', SERIF = '"Libre Caslon Text",Georgia,serif';
                 const spaced = (px) => { if ('letterSpacing' in ctx) ctx.letterSpacing = px; };
                 ctx.clearRect(0, 0, W, H);
+                ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.lineCap = 'butt'; ctx.shadowBlur = 0; ctx.globalAlpha = 1;
 
-                let g = ctx.createLinearGradient(0, 0, W, H);
-                g.addColorStop(0, '#1d3025'); g.addColorStop(.68, '#0b120e'); g.addColorStop(1, '#0b120e');
+                // the picture
+                let g = ctx.createLinearGradient(0, 0, W * .4, H);
+                g.addColorStop(0, UP); g.addColorStop(.7, NAVY);
                 ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-                let rg = ctx.createRadialGradient(W * .82, H * .06, 0, W * .82, H * .06, 640);
-                rg.addColorStop(0, 'rgba(240,182,80,.16)'); rg.addColorStop(1, 'rgba(240,182,80,0)');
+                let rg = ctx.createRadialGradient(W * .8, H * .2, 0, W * .8, H * .2, 640);
+                rg.addColorStop(0, 'rgba(16, 28, 56,.95)'); rg.addColorStop(1, 'rgba(16, 28, 56,0)');
                 ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
-                ctx.strokeStyle = 'rgba(231,220,189,.035)'; ctx.lineWidth = 1;
-                for (let x = 54; x < W; x += 54) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-                for (let y = 54; y < H; y += 54) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-                let vg = ctx.createRadialGradient(W / 2, H / 2, H * .32, W / 2, H / 2, W * .72);
-                vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.6)');
-                ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
-                ctx.strokeStyle = 'rgba(231,220,189,.22)'; ctx.lineWidth = 1;
-                ctx.strokeRect(26.5, 26.5, W - 53, H - 53);
+                ctx.strokeStyle = 'rgba(170, 180, 200,.04)'; ctx.lineWidth = 1;
+                for (let x = 64.5; x < W; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
 
-                // the service line and the report's code
-                ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+                // top band
+                ctx.fillStyle = 'rgba(12, 20, 36,.9)'; ctx.fillRect(0, 0, W, 64);
+                ctx.strokeStyle = LINE; ctx.beginPath(); ctx.moveTo(0, 64.5); ctx.lineTo(W, 64.5); ctx.stroke();
                 ctx.fillStyle = AMBER;
-                ctx.beginPath(); ctx.moveTo(padX, 78); ctx.lineTo(padX + 16, 78); ctx.lineTo(padX + 8, 64); ctx.closePath(); ctx.fill();
-                spaced('3px');
-                ctx.fillStyle = DIM; ctx.font = `500 15px ${MONO}`;
-                ctx.fillText('SUNNYVALE METEOROLOGICAL SERVICE · DEPT. OF SHITWIND DETECTION', padX + 28, 78);
-                ctx.textAlign = 'right'; ctx.fillStyle = AMBER; ctx.font = `500 16px ${MONO}`;
-                ctx.fillText(code.textContent, W - padX, 78);
+                ctx.beginPath(); ctx.moveTo(padX, 42); ctx.lineTo(padX + 14, 42); ctx.lineTo(padX + 7, 29); ctx.closePath(); ctx.fill();
+                spaced('2.4px'); ctx.font = `500 15px ${MONO}`; ctx.fillStyle = MUTED;
+                ctx.fillText('SUNNYVALE METEOROLOGICAL SERVICE · DEPT. OF SHITWIND DETECTION', padX + 26, 41);
+                ctx.textAlign = 'right'; ctx.fillStyle = NOW;
+                ctx.fillText(code.textContent, W - padX, 41);
 
-                // the title, in the page's tall face
-                spaced('0px'); ctx.textAlign = 'left';
-                ctx.fillStyle = DIM; ctx.font = `400 70px ${GOTHIC}`;
-                ctx.fillText('THE LIQUOR', padX, 158);
-                ctx.font = `400 152px ${GOTHIC}`;
-                ctx.fillStyle = PAPER; ctx.fillText('WEATHER ', padX, 282);
+                // the title
+                ctx.textAlign = 'left'; spaced('0px');
+                ctx.fillStyle = TEXT; ctx.font = `400 66px ${GOTHIC}`;
+                ctx.fillText('THE LIQUOR', padX, 150);
+                ctx.font = `400 150px ${GOTHIC}`;
+                ctx.fillStyle = TEXT; ctx.fillText('WEATHER ', padX, 274);
                 const wW = ctx.measureText('WEATHER ').width;
-                ctx.fillStyle = AMBER; ctx.fillText('REPORT', padX + wW, 282);
+                ctx.fillStyle = AMBER; ctx.fillText('REPORT', padX + wW, 274);
 
-                // the advisory
-                spaced('2.5px'); ctx.font = `500 16px ${MONO}`;
+                // the dial: the page's own sweep, level edges and pocket
+                const cx = 1000, cy = 214, R = 118;
+                const a0 = -112 * Math.PI / 180, deg = Math.PI / 180, at = (v) => a0 + v * 2.24 * deg;
+                const ring = (r0, r1, v, col, w) => { const a = at(v); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); ctx.stroke(); };
+                ctx.fillStyle = NAVY; ctx.beginPath(); ctx.arc(cx, cy, R + 8, 0, 7); ctx.fill();
+                ctx.strokeStyle = 'rgba(170, 180, 200,.2)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, R + 8, 0, 7); ctx.stroke();
+                ctx.strokeStyle = LINE; ctx.beginPath(); ctx.arc(cx, cy, R + 1, 0, 7); ctx.stroke();
+                const heat = 0.05 + pressure * 0.0088;
+                let halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * .62);
+                halo.addColorStop(0, `rgba(255,236,200,${(heat * .5).toFixed(3)})`); halo.addColorStop(.42, `rgba(255,190,80,${(heat * .36).toFixed(3)})`); halo.addColorStop(1, 'rgba(255,165,45,0)');
+                ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(cx, cy, R * .62, 0, 7); ctx.fill();
+                const edges = [0, 22, 42, 55, 72, 86, 100], tint = [STATE.ok, STATE.ok, STATE.ok, STATE.pocket, STATE.watch, STATE.alert];
+                const gap = 0.45;   // the gap at each level edge, in units of pressure
+                ctx.lineWidth = 8;
+                tint.forEach((col, i) => {
+                    const v0 = edges[i] + (i ? gap / 2 : 0), v1 = edges[i + 1] - (i < 5 ? gap / 2 : 0);
+                    ctx.strokeStyle = col;
+                    ctx.globalAlpha = 0.28; ctx.beginPath(); ctx.arc(cx, cy, R * .915, at(v0), at(v1)); ctx.stroke();
+                    if (pressure > v0) { ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(cx, cy, R * .915, at(v0), at(Math.min(v1, pressure))); ctx.stroke(); }
+                });
+                ctx.globalAlpha = 1;
+                for (let v = 0; v <= 100; v += 5) ring(R * .74, R * .86, v, v % 25 ? 'rgba(228, 220, 198,.78)' : TEXT, v % 25 ? 1.4 : 3);
+                ring(R * .74, R * .86, typeof POCKET === 'number' ? POCKET : 62, STATE.pocket, 4);
+                ctx.lineCap = 'round'; ring(R * .2, R * .7, pressure, TEXT, 3.5); ctx.lineCap = 'butt';
+                ctx.fillStyle = '#0d1526'; ctx.beginPath(); ctx.arc(cx, cy, R * .3, 0, 7); ctx.fill();
+                ctx.strokeStyle = LINE; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, R * .3, 0, 7); ctx.stroke();
+                ctx.strokeStyle = `rgba(255,214,140,${(0.22 + pressure * 0.0076).toFixed(3)})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, R * .3, -Math.PI * .9, -Math.PI * .1); ctx.stroke();
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; spaced('0px');
+                ctx.fillStyle = NOW; ctx.font = `400 50px ${GOTHIC}`;
+                ctx.fillText(String(pressure).padStart(2, '0'), cx, cy + 3);
+                ctx.textBaseline = 'alphabetic'; spaced('2.6px'); ctx.fillStyle = MUTED; ctx.font = `500 13px ${MONO}`;
+                ctx.fillText('LIQUOR PRESSURE', cx, cy + R + 38);
+                ctx.textAlign = 'left';
+
+                // the status band along the bottom: the advisory, when it was filed beside it,
+                // what's said under it, and a foot row
+                const bandY = 398, blockH = 62;
+                ctx.fillStyle = 'rgba(12, 20, 36,.95)'; ctx.fillRect(0, bandY, W, H - bandY);
+                ctx.fillStyle = NOW; ctx.fillRect(0, bandY, W, 3);
+                spaced('0.5px'); ctx.font = `400 46px ${GOTHIC}`;
                 const badgeText = 'LIQUOR ADVISORY · ' + title.textContent.toUpperCase();
-                const bw = ctx.measureText(badgeText).width + 32;
-                ctx.fillStyle = 'rgba(216,98,46,.10)'; ctx.strokeStyle = '#d8622e'; ctx.lineWidth = 1;
-                ctx.beginPath(); ctx.rect(padX + .5, 314.5, bw, 36); ctx.fill(); ctx.stroke();
-                ctx.fillStyle = AMBER; ctx.textBaseline = 'middle';
-                ctx.fillText(badgeText, padX + 16, 333);
-                ctx.textBaseline = 'alphabetic';
+                // the state's mark: round, diamond, triangle or square
+                const mx = padX + 9, my = bandY + 3 + blockH / 2; ctx.fillStyle = NOW; ctx.beginPath();
+                if (stateName === 'ok') ctx.arc(mx, my, 9, 0, 7);
+                else if (stateName === 'pocket') { ctx.moveTo(mx, my - 10); ctx.lineTo(mx + 10, my); ctx.lineTo(mx, my + 10); ctx.lineTo(mx - 10, my); }
+                else if (stateName === 'watch') { ctx.moveTo(mx, my - 10); ctx.lineTo(mx + 10, my + 8); ctx.lineTo(mx - 10, my + 8); }
+                else ctx.rect(mx - 9, my - 9, 18, 18);
+                ctx.closePath(); ctx.fill();
+                ctx.fillStyle = AMBER;
+                ctx.fillText(badgeText, padX + 34, bandY + 3 + blockH / 2 + 17, W - padX * 2 - 34 - 330);
+                ctx.strokeStyle = 'rgba(170,180,200,.16)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(padX, bandY + 3 + blockH + .5); ctx.lineTo(W - padX, bandY + 3 + blockH + .5); ctx.stroke();
+                ctx.textAlign = 'right'; spaced('1.8px'); ctx.font = `400 13px ${MONO}`; ctx.fillStyle = MUTED;
+                ctx.fillText(('Special bulletin · Sunnyvale · ' + (document.getElementById('report-time')?.textContent || '')).toUpperCase(), W - padX, bandY + 3 + blockH / 2 + 5);
+                ctx.textAlign = 'left';
 
-                // the forecast line itself (the bit that travels), then who said so
-                spaced('0px'); ctx.fillStyle = PAPER;
-                ctx.font = 'italic 34px "Libre Caslon Text",Georgia,serif';
-                let lines = wrapText(ctx, copy.textContent, 650), size = 34, lead = 44;
-                if (lines.length > 3) { size = 29; lead = 38; ctx.font = 'italic 29px "Libre Caslon Text",Georgia,serif'; lines = wrapText(ctx, copy.textContent, 650).slice(0, 4); }
-                lines.forEach((l, i) => ctx.fillText(l, padX, 402 + i * lead));
-                const by = 402 + (lines.length - 1) * lead + 40;
-                spaced('1px'); ctx.font = `500 15px ${MONO}`; ctx.fillStyle = PAPER;
-                ctx.fillText('“I am the liquor.”', padX, by);
+                const copyTop = bandY + 3 + blockH, footY = 578;
+                spaced('0px'); ctx.fillStyle = TEXT;
+                ctx.font = `italic 33px ${SERIF}`;
+                let lines = wrapText(ctx, copy.textContent, W - padX * 2), lead = 42;
+                if (lines.length > 2) { ctx.font = `italic 26px ${SERIF}`; lines = wrapText(ctx, copy.textContent, W - padX * 2).slice(0, 3); lead = 33; }
+                const first = copyTop + (footY - copyTop - lines.length * lead) / 2 + lead * .74;
+                lines.forEach((l, i) => ctx.fillText(l, padX, first + i * lead));
+
+                // foot row: who said so on the left, where the report lives on the right
+                ctx.strokeStyle = 'rgba(170, 180, 200,.2)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(padX, footY + .5); ctx.lineTo(W - padX, footY + .5); ctx.stroke();
+                spaced('1.1px'); ctx.font = `500 13px ${MONO}`; ctx.fillStyle = TEXT;
+                ctx.fillText('“I am the liquor.”', padX, footY + 30);
                 const qW = ctx.measureText('“I am the liquor.”   ').width;
-                ctx.fillStyle = DIM; ctx.font = `400 15px ${MONO}`;
-                ctx.fillText('— Jim Lahey · Sunnyvale Trailer Park Supervisor', padX + qW, by);
-
-                // foot: when it was filed, and where the report lives
-                spaced('2px'); ctx.font = `400 14px ${MONO}`; ctx.fillStyle = DIM;
-                ctx.fillText(('Special bulletin · Sunnyvale · ' + (document.getElementById('report-time')?.textContent || '')).toUpperCase(), padX, 576);
+                ctx.fillStyle = MUTED; ctx.font = `400 13px ${MONO}`;
+                ctx.fillText('— Jim Lahey · Sunnyvale Trailer Park Supervisor', padX + qW, footY + 30);
                 ctx.textAlign = 'right'; ctx.fillStyle = AMBER;
-                ctx.fillText('DOOMSWITCH541-PROG.GITHUB.IO/TBP/LAHEY', W - padX, 576);
+                ctx.fillText('DOOMSWITCH541-PROG.GITHUB.IO/TBP/LAHEY', W - padX, footY + 30);
+                ctx.textAlign = 'left'; spaced('0px');
 
-                // gauge: the rim runs green to red and is lit as far as the pressure; the number sits under the hub
-                const cx = 986, cy = 318, R = 118;
-                const start = Math.PI * 0.75, end = Math.PI * 2.25;
-                ctx.lineCap = 'round'; ctx.lineWidth = 20;
-                ctx.strokeStyle = 'rgba(231,220,189,.12)';
-                ctx.beginPath(); ctx.arc(cx, cy, R, start, end); ctx.stroke();
-                const stops = [[0, [43, 138, 90]], [.36, [201, 161, 58]], [.68, [224, 138, 60]], [1, [194, 59, 30]]];
-                const tint = (t) => { let i = 0; while (i < stops.length - 2 && t > stops[i + 1][0]) i++; const [t0, c0] = stops[i], [t1, c1] = stops[i + 1], k = Math.max(0, Math.min(1, (t - t0) / (t1 - t0))); return `rgb(${c0.map((v, j) => Math.round(v + (c1[j] - v) * k)).join(',')})`; };
-                const lit = pressure / 100, steps = Math.max(1, Math.round(lit * 72));
-                ctx.lineCap = 'butt';
-                for (let i = 0; i < steps; i++) {
-                    const t0 = (i / steps) * lit, t1 = ((i + 1) / steps) * lit;
-                    ctx.strokeStyle = tint((t0 + t1) / 2);
-                    ctx.beginPath(); ctx.arc(cx, cy, R, start + (end - start) * t0 - 0.004, start + (end - start) * t1 + 0.004); ctx.stroke();
-                }
-                const tipA = start + (end - start) * lit;
-                ctx.lineCap = 'round'; ctx.strokeStyle = AMBER; ctx.lineWidth = 4;
-                ctx.shadowColor = 'rgba(240,182,80,.5)'; ctx.shadowBlur = 12;
-                ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(tipA) * (R - 26), cy + Math.sin(tipA) * (R - 26)); ctx.stroke();
-                ctx.shadowBlur = 0;
-                ctx.fillStyle = AMBER; ctx.beginPath(); ctx.arc(cx, cy, 9, 0, 7); ctx.fill();
-                spaced('0px'); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-                ctx.fillStyle = PAPER; ctx.font = `400 84px ${GOTHIC}`;
-                ctx.fillText(String(pressure).padStart(2, '0'), cx, cy + 92);
-                spaced('3px'); ctx.fillStyle = DIM; ctx.font = `500 13px ${MONO}`;
-                ctx.fillText('LIQUOR PRESSURE', cx, cy + R + 46);
-                spaced('0px'); ctx.textAlign = 'left';
+                // scanlines, faint
+                ctx.fillStyle = 'rgba(2,6,24,.13)';
+                for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1);
             }
 
             async function canvasBlob() {
