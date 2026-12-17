@@ -515,6 +515,9 @@
             50% { opacity: 1; transform: scale(1.15); }
         }
 
+        /* The site menu (the same one every RG HQ page has), in this page's own colours. Its button is the row's first item. */
+        :root { --menu-accent: var(--brine); --menu-ink: var(--foam); --menu-line: rgba(117, 230, 200, 0.16); --menu-font: 'Azeret Mono', monospace; --menu-bg: rgba(3, 15, 21, 0.96); --menu-pill: transparent; --menu-pill-line: transparent; }
+
         .sitenav {
             position: fixed;
             z-index: 10;
@@ -654,6 +657,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="/css/site-nav-drawer.css">
 </head>
 <body>
     <svg width="0" height="0" aria-hidden="true" focusable="false">
@@ -727,7 +731,7 @@
         </div>
     </div>
 
-    <nav class="sitenav" aria-label="Site">
+    <nav class="sitenav" aria-label="Site" data-menu>
         <a class="navlink" href="/">HOME</a>
         <a class="navlink" href="/screensaver">SCREENSAVER</a>
         <a class="navlink" href="/visuals" aria-current="page">VISUALS</a>
@@ -1801,5 +1805,8 @@
             requestAnimationFrame(animate);
         })();
     </script>
+    <!-- The site's one list of links and its menu (shared with every other RG HQ page). -->
+    <script src="/js/site-nav.js"></script>
+    <script src="/js/site-nav-here.js"></script>
 </body>
 </html>

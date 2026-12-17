@@ -752,6 +752,11 @@
             font: 700 .65rem/1.4 "Courier New", monospace;
         }
 
+        /* The site menu (the same one every RG HQ page has), in this page's own colours. Its button is the row's first item. */
+        :root { --menu-accent: var(--cheese); --menu-ink: var(--paper); --menu-line: rgba(239, 225, 184, 0.2); --menu-font: "Courier New", monospace; --menu-bg: rgba(17, 18, 15, 0.97); --menu-pill: transparent; --menu-pill-line: transparent; }
+        /* With the menu button in the row, the links sit a touch closer on a phone so the whole row still shows. */
+        @media (max-width: 480px) { .sitenav[data-menu] .navlink { padding-inline: .6rem; } }
+
         .sitenav {
             position: fixed;
             z-index: 25;
@@ -825,6 +830,7 @@
             *, *::before, *::after { animation: none !important; transition: none !important; }
         }
     </style>
+    <link rel="stylesheet" href="/css/site-nav-drawer.css">
 </head>
 <body>
     <header class="lot-strip">
@@ -936,7 +942,7 @@
         </div>
     </dialog>
 
-    <nav class="sitenav" aria-label="Site">
+    <nav class="sitenav" aria-label="Site" data-menu>
         <a class="navlink" href="/">HOME</a>
         <a class="navlink" href="/tbp">TBP</a>
         <span class="navlink" aria-disabled="true" title="365 is a private repo now" style="opacity:.42;cursor:default">365 · private</span>
@@ -1404,5 +1410,8 @@
             });
         })();
     </script>
+    <!-- The site's one list of links and its menu (shared with every other RG HQ page). -->
+    <script src="/js/site-nav.js"></script>
+    <script src="/js/site-nav-here.js"></script>
 </body>
 </html>

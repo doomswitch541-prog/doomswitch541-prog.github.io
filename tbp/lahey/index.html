@@ -388,6 +388,9 @@
         .action:hover, .action:focus-visible { border-color: var(--amber-hot); color: var(--amber-hot); outline: none; }
         .action.primary:hover, .action.primary:focus-visible { color: #0b120e; background: #f4c671; }
 
+        /* The site menu (the same one every RG HQ page has), in this page's own colours. Its button is the row's first item. */
+        :root { --menu-accent: var(--amber-hot); --menu-ink: var(--paper); --menu-line: rgba(229, 217, 184, 0.18); --menu-font: inherit; --menu-bg: rgba(10, 18, 13, 0.97); --menu-pill: transparent; --menu-pill-line: transparent; }
+
         .sitenav {
             position: fixed;
             z-index: 30;
@@ -449,6 +452,7 @@
             #wind-field { display: none; }
         }
     </style>
+    <link rel="stylesheet" href="/css/site-nav-drawer.css">
 </head>
 <body>
     <canvas id="wind-field" aria-hidden="true"></canvas>
@@ -502,7 +506,7 @@
         </section>
     </main>
 
-    <nav class="sitenav" aria-label="Site">
+    <nav class="sitenav" aria-label="Site" data-menu>
         <a class="navlink" href="/">HOME</a>
         <a class="navlink" href="/tbp">TBP</a>
         <span class="navlink" aria-disabled="true" title="365 is a private repo now" style="opacity:.42;cursor:default">365 · private</span>
@@ -846,5 +850,8 @@
             requestAnimationFrame(animate);
         })();
     </script>
+    <!-- The site's one list of links and its menu (shared with every other RG HQ page). -->
+    <script src="/js/site-nav.js"></script>
+    <script src="/js/site-nav-here.js"></script>
 </body>
 </html>
