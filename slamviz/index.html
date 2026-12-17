@@ -259,6 +259,8 @@
     z-index: 200;
   }
   .sitenav::-webkit-scrollbar { display: none; }
+  /* The site menu (the same one every RG HQ page has), in this page's own cyan. Its button is the row's first pill. */
+  :root { --menu-accent: #0ff; --menu-ink: #9ff7ff; --menu-line: rgba(0, 255, 255, 0.25); --menu-font: 'Courier New', monospace; }
   .sitenav .navlink {
     text-decoration: none;
     padding: 8px 13px;
@@ -342,6 +344,7 @@
     .scanline, .status-active, .glitch.active { animation: none; }
   }
 </style>
+<link rel="stylesheet" href="/css/site-nav-drawer.css">
 </head>
 <body>
 <div id="container">
@@ -408,12 +411,12 @@
   </div>
 </div>
 
-<nav class="sitenav" aria-label="Site">
+<nav class="sitenav" aria-label="Site" data-menu>
   <a class="navlink" href="/">HOME</a>
   <a class="navlink" href="/screensaver">SCREENSAVER</a>
   <a class="navlink" href="/visuals">VISUALS</a>
-  <a class="navlink" href="/365">365</a>
-  <a class="navlink" href="/weather">WEATHER</a>
+  <span class="navlink" aria-disabled="true" title="365 is a private repo now" style="opacity:.42;cursor:default">365 · private</span>
+  <a class="navlink" href="/rgmeteo/">WEATHER</a>
   <a class="navlink" href="/directory">DIRECTORY</a>
 </nav>
 
@@ -817,5 +820,8 @@
     });
   })();
 </script>
+<!-- The site's one list of links and its menu (shared with every other RG HQ page). -->
+<script src="/js/site-nav.js"></script>
+<script src="/js/site-nav-here.js"></script>
 </body>
 </html>

@@ -677,6 +677,10 @@ body.nav-open .nav-drawer-cat {
   gap: var(--space-sm);
 }
 
+/* The Aa button's three sizes, for the home page's own words (the directory sets its own in directory.css). */
+html[data-directory-size="compact"] { --home-text: 0.86; }
+html[data-directory-size="large"] { --home-text: 1.16; }
+
 .time-display {
   display: flex;
   align-items: center;
@@ -684,7 +688,7 @@ body.nav-open .nav-drawer-cat {
   gap: var(--space-xs);
   font-family: 'Inter', sans-serif;
   font-weight: 200;
-  font-size: clamp(5rem, 18vw, 9rem);
+  font-size: calc(clamp(5rem, 18vw, 9rem) * var(--home-text, 1));
   line-height: 1;
   letter-spacing: -0.04em;
   color: var(--text-primary);
@@ -725,7 +729,7 @@ body.nav-open .nav-drawer-cat {
 }
 
 .seconds {
-  font-size: 1.25rem;
+  font-size: calc(1.25rem * var(--home-text, 1));
   color: var(--accent);
   font-variant-numeric: tabular-nums;
   min-width: 2ch;
@@ -733,7 +737,7 @@ body.nav-open .nav-drawer-cat {
 }
 
 .ampm {
-  font-size: 0.875rem;
+  font-size: calc(0.875rem * var(--home-text, 1));
   color: var(--text-tertiary);
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -798,7 +802,7 @@ body.nav-open .nav-drawer-cat {
 
 /* === Date Display === */
 .date-display {
-  font-size: 0.9375rem;
+  font-size: calc(0.9375rem * var(--home-text, 1));
   font-weight: 400;
   color: var(--text-secondary);
   letter-spacing: 0.02em;
@@ -816,7 +820,7 @@ body.nav-open .nav-drawer-cat {
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-full);
   font-family: 'JetBrains Mono', monospace;
-  font-size: 0.8125rem;
+  font-size: calc(0.8125rem * var(--home-text, 1));
   color: var(--text-secondary);
   transition: all var(--transition-fast);
 }
@@ -896,7 +900,7 @@ option {
 /* === Responsive === */
 @media (max-width: 768px) {
   .time-display {
-    font-size: clamp(4rem, 22vw, 6rem);
+    font-size: calc(clamp(4rem, 22vw, 6rem) * var(--home-text, 1));
     gap: 4px;
   }
   
@@ -951,16 +955,15 @@ option {
   .navbar .btn { padding-inline: 9px; }
   .navbar .nav-center { padding: 0 2px; }
 
-  /* The home pill (the one that carries links) takes the whole width beside the menu button
-     instead of hugging its buttons, so there's room to show more of each. */
-  .navbar:has(.nav-castle) {
+  /* Every pill takes the whole width beside the menu button instead of hugging its buttons:
+     the page's name on the left, its controls on the right, and room for whatever sits between. */
+  .navbar {
     left: calc(64px + env(safe-area-inset-left));
     right: calc(8px + env(safe-area-inset-right));
     transform: none;
     justify-content: space-between;
   }
-  .navbar:has(.nav-castle) .btn { padding-inline: 8px; white-space: nowrap; }
+  .navbar .btn { padding-inline: 8px; white-space: nowrap; }
+  .navbar .nav-castle-4o { display: inline; }   /* with 365 off the pill there's room for the castle's whole name */
+  .navbar .directory-settings-menu { left: auto; right: 0; transform: none; }
 }
-/* From a 370px screen up the castle link reads in full; from 388px (every current iPhone but the smallest) 365 keeps its note too. */
-@media (min-width: 370px) and (max-width: 480px) { .navbar:has(.nav-castle) .nav-castle-4o { display: inline; } }
-@media (min-width: 388px) and (max-width: 480px) { .navbar:has(.nav-castle) .nav-365 .private-note { display: inline; } }

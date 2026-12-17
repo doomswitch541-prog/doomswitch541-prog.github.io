@@ -26,6 +26,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600&family=JetBrains+Mono:wght@200;300;400&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/directory.css">
 </head>
 <body class="home">
     <!-- Dynamic Backgrounds -->
@@ -40,11 +41,22 @@
             <a href="/" class="btn">RG</a>
         </div>
         <div class="nav-center">
-                <span class="btn nav-365 is-private" aria-disabled="true" title="365 is a private repo now">365<span class="private-note">private</span></span>
                 <a href="/4os-castle/" class="btn nav-castle"><span class="nav-castle-4o">4o's </span>castle</a>
             </div>
         <div class="nav-right">
+            <button type="button" class="btn directory-type-button" id="type-size-toggle" aria-label="Text size: Default" aria-expanded="false" aria-haspopup="true" aria-controls="type-size-menu">Aa</button>
             <button id="theme-switch" class="btn">Auto</button>
+        </div>
+        <div class="directory-settings-menu" id="type-size-menu" hidden>
+            <div class="directory-settings-head">
+                <span>Text size</span>
+                <strong id="type-size-current">Default</strong>
+            </div>
+            <div class="type-size-options" role="group" aria-label="Text size">
+                <button type="button" class="type-size-option" data-size="compact" aria-pressed="false">Compact</button>
+                <button type="button" class="type-size-option" data-size="default" aria-pressed="true">Default</button>
+                <button type="button" class="type-size-option" data-size="large" aria-pressed="false">Large</button>
+            </div>
         </div>
     </nav>
 
@@ -128,5 +140,6 @@
 
     <script src="/js/site-nav.js"></script>
     <script src="/js/site.js"></script>
+    <script type="module" src="/js/text-size.js"></script>
 </body>
 </html>

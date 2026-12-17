@@ -8,7 +8,7 @@
 const SiteNavigation = {
     // Categories mirror the rgpages split. A group with `href` makes its label a
     // tap target for that category's gallery landing; the links under it go
-    // straight to the pieces. Clock/weather/screensaver are visuals too.
+    // straight to the pieces. Weather and the screensaver are visuals too.
     groups: [
         // A third entry marks a link that doesn't go anywhere now: it shows greyed with that note.
         { label: 'HQ', links: [

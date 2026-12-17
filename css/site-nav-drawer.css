@@ -1,0 +1,35 @@
+/* === RG HQ: the shared menu's drawer, for a page that keeps its own look ===
+   The same button and slide-out drawer js/site-nav.js builds everywhere. A page sets four things to make it its own:
+   --menu-accent, --menu-ink, --menu-line, --menu-font. (Pages with the top pill get theirs from css/styles.css.) */
+.nav-menu-btn { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: calc(14px + env(safe-area-inset-left)); z-index: 1100; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0; background: rgba(0, 12, 16, 0.82); border: 1px solid var(--menu-line, rgba(60, 220, 255, 0.25)); border-radius: 999px; backdrop-filter: blur(6px); cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease, opacity .3s ease; }
+.nav-menu-btn .bars { display: flex; flex-direction: column; gap: 4px; width: 17px; }
+.nav-menu-btn .bars span { height: 1.5px; width: 100%; background: var(--menu-ink, #bff7ff); border-radius: 1px; }
+.nav-menu-btn:hover, .nav-menu-btn:focus-visible { border-color: var(--menu-accent, #36e6ff); box-shadow: 0 0 12px color-mix(in srgb, var(--menu-accent, #36e6ff) 35%, transparent); outline: none; }
+body.nav-open .nav-menu-btn { opacity: 0; pointer-events: none; }
+/* in a page's own row of links the button is one more pill, first in the row */
+.sitenav > .nav-menu-btn { position: static; flex: 0 0 auto; width: 44px; height: auto; min-height: 30px; align-self: stretch; }
+.nav-scrim { position: fixed; inset: 0; z-index: 1090; background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(2px); opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s ease; }
+body.nav-open .nav-scrim { opacity: 1; visibility: visible; }
+.nav-drawer { position: fixed; top: 0; left: 0; height: 100vh; height: 100dvh; z-index: 1095; width: min(320px, 82vw); box-sizing: border-box; display: flex; flex-direction: column; padding: 28px 22px 22px; padding-top: max(28px, env(safe-area-inset-top)); padding-bottom: max(22px, env(safe-area-inset-bottom)); background: rgba(2, 9, 12, 0.96); backdrop-filter: blur(8px) saturate(130%); border-right: 1px solid var(--menu-line, rgba(60, 220, 255, 0.2)); box-shadow: 30px 0 80px rgba(0, 0, 0, 0.5); transform: translateX(-100%); visibility: hidden; transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), visibility 420ms; overflow: hidden; overscroll-behavior: contain; font-family: var(--menu-font, system-ui, sans-serif); color: var(--menu-ink, #bff7ff); }
+body.nav-open .nav-drawer { transform: translateX(0); visibility: visible; }
+.nav-drawer-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+.nav-drawer-brand { font-size: 12px; font-weight: 800; letter-spacing: .28em; text-transform: uppercase; color: var(--menu-accent, #36e6ff); }
+.nav-drawer-close { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; font-size: 22px; line-height: 1; color: inherit; background: none; border: none; border-radius: 999px; cursor: pointer; }
+.nav-drawer-links { display: flex; flex: 1; min-height: 0; flex-direction: column; gap: 14px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; padding: 0 4px 12px 0; }
+.nav-drawer-group { min-width: 0; }
+.nav-drawer-cat { width: 100%; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 13px 12px 13px 18px; background: none; border: 0; border-radius: 10px; cursor: pointer; color: inherit; opacity: .8; font: inherit; font-size: 11.5px; letter-spacing: .18em; text-transform: uppercase; text-align: left; }
+.nav-drawer-cat-rule { height: 1px; background: var(--menu-line, rgba(60, 220, 255, 0.2)); }
+.nav-drawer-cat-chevron { font-size: 18px; line-height: 1; opacity: .6; transition: transform .3s ease; }
+.nav-drawer-group.is-open > .nav-drawer-cat { opacity: 1; }
+.nav-drawer-cat[aria-expanded="true"] .nav-drawer-cat-chevron { transform: rotate(90deg); color: var(--menu-accent, #36e6ff); opacity: 1; }
+.nav-drawer-sub { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s ease; }
+.nav-drawer-sub.open { grid-template-rows: 1fr; }
+.nav-drawer-sub-inner { overflow: hidden; display: flex; flex-direction: column; gap: 2px; margin: 2px 0 4px 27px; padding-left: 11px; border-left: 1px solid var(--menu-line, rgba(60, 220, 255, 0.2)); }
+.nav-drawer-links a { position: relative; display: flex; align-items: center; justify-content: space-between; padding: 13px 14px 13px 18px; border-radius: 10px; text-decoration: none; color: inherit; opacity: .85; font-size: 15px; }
+.nav-drawer-links a[aria-current="page"] { color: var(--menu-accent, #36e6ff); opacity: 1; }
+.nav-drawer-arrow { font-size: 19px; opacity: .35; }
+.nav-drawer-private { display: flex; align-items: baseline; gap: .2em; padding: 13px 14px 13px 18px; font-size: 15px; opacity: .42; cursor: default; }
+.private-note { margin-left: .45em; font-size: .68em; letter-spacing: .08em; text-transform: uppercase; }
+.nav-drawer-links a:focus-visible, .nav-drawer-cat:focus-visible, .nav-drawer-close:focus-visible { outline: 1px solid var(--menu-accent, #36e6ff); outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { .nav-drawer-links a:hover, .nav-drawer-cat:hover { opacity: 1; background: color-mix(in srgb, var(--menu-accent, #36e6ff) 8%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .nav-drawer, .nav-scrim, .nav-drawer-sub { transition: none; } }
