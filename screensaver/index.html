@@ -846,6 +846,23 @@ function sunOverEarth(){
   return placeOnGlobe(tilt, -15 * (hours - 12 + ahead / 60), 1);
 }
 
+// Where the moon stands over the earth this minute (UTC), the same way: a direction in the earth's own frame.
+// Good to a degree or two, which puts it in the right part of the sky and gives it the right phase.
+function moonOverEarth(){
+  const rad = Math.PI / 180;
+  const d = (Date.now() - Date.UTC(2000, 0, 1, 12)) / 864e5;                 // days since noon, 1 Jan 2000
+  const along = 218.316 + 13.176396 * d, swing = 134.963 + 13.064993 * d, climb = 93.272 + 13.229350 * d;
+  const lam = (along + 6.289 * Math.sin(swing * rad)) * rad;                 // how far round the sky
+  const beta = 5.128 * Math.sin(climb * rad) * rad;                          // how far above or below the sun's path
+  const eps = 23.439 * rad;
+  const x = Math.cos(beta) * Math.cos(lam);
+  const y = Math.cos(eps) * Math.cos(beta) * Math.sin(lam) - Math.sin(eps) * Math.sin(beta);
+  const z = Math.sin(eps) * Math.cos(beta) * Math.sin(lam) + Math.cos(eps) * Math.sin(beta);
+  const turned = 280.46061837 + 360.98564736629 * d;                         // how far the earth has turned under the stars
+  const lon = (((Math.atan2(y, x) / rad - turned) % 360) + 540) % 360 - 180;
+  return placeOnGlobe(Math.asin(z) / rad, lon, 1);
+}
+
 // More of the world's big cities, for the night lights only (no marker, no name): [lat, lon, weight]
 const LIGHT_SPOTS = [
   [28.61,77.21,3],[22.57,88.36,2],[31.23,121.47,3],[23.13,113.26,3],[-6.21,106.85,3],[14.60,120.98,2],
@@ -1527,8 +1544,8 @@ function initScene(map) {
   const earthGeom = new THREE.SphereGeometry(95, 128, 128);
   const earthMat = new THREE.MeshStandardMaterial({
     map: dayTex,
-    roughness: 0.7,
-    metalness: 0.1,
+    roughness: 0.88,   // matte: no hot white glint where the sun stands over bright sand
+    metalness: 0.0,
     emissive: new THREE.Color(0x000000),
     emissiveIntensity: 0
   });
@@ -1643,6 +1660,65 @@ function initScene(map) {
   });
   atmosphere = new THREE.Mesh(atmGeom, atmMat);
   scene.add(atmosphere);
+
+  // The edge of night: a thin warm line where the sun is rising or setting right now, fading into the dark side.
+  const duskMat = new THREE.ShaderMaterial({
+    uniforms: { sunDir: { value: new THREE.Vector3(1, 0, 0) }, amount: { value: 1 } },
+    vertexShader: `
+      varying vec3 vN;
+      void main(){ vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+    fragmentShader: `
+      uniform vec3 sunDir; uniform float amount;
+      varying vec3 vN;
+      void main(){
+        float t = dot(normalize(vN), sunDir);                       // 0 on the line itself, below 0 in the night
+        float line = exp(-pow((t + 0.015) / 0.028, 2.0));
+        float glow = exp(-pow((t + 0.07) / 0.11, 2.0)) * 0.2;
+        vec3 warm = mix(vec3(1.0, 0.34, 0.14), vec3(1.0, 0.7, 0.36), smoothstep(-0.1, 0.05, t));
+        gl_FragColor = vec4(warm, 1.0) * (line * 0.3 + glow) * amount;
+      }`,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+  });
+  const dusk = new THREE.Mesh(new THREE.SphereGeometry(95.35, 96, 64), duskMat);
+  dusk.renderOrder = 2;
+  scene.add(dusk);
+
+  // The moon: where it really is, showing the phase it really has. It is drawn as a disc that always faces us,
+  // lit on the side the sun is on, by as much as the angle between sun and moon says (none at new, all at full).
+  const moonCanvas = document.createElement('canvas'); moonCanvas.width = moonCanvas.height = 256;
+  const moonTex = new THREE.CanvasTexture(moonCanvas);
+  function drawMoon(apart){   // apart: the angle between sun and moon seen from the earth, in radians (0 = new, PI = full)
+    const ctx = moonCanvas.getContext('2d'), c = 128, r = 112;
+    ctx.clearRect(0, 0, 256, 256);
+    ctx.save();
+    ctx.beginPath(); ctx.arc(c, c, r, 0, Math.PI * 2); ctx.clip();
+    ctx.fillStyle = 'rgb(26,31,42)';                             // the dark part: solid, and only just there (earthshine)
+    ctx.fillRect(0, 0, 256, 256);
+    // the lit part: the half toward the sun (drawn to the right), cut by the curve of the moon's own shadow line
+    const k = Math.cos(apart);                                   // 1 at new, 0 at half, -1 at full
+    ctx.beginPath();
+    ctx.moveTo(c, c - r);
+    ctx.arc(c, c, r, -Math.PI / 2, Math.PI / 2);                 // the sunward edge
+    ctx.ellipse(c, c, Math.abs(k) * r, r, 0, Math.PI / 2, -Math.PI / 2, k > 0);   // back up along the shadow line
+    ctx.closePath();
+    const lit = ctx.createRadialGradient(c + r * 0.3, c - r * 0.2, r * 0.1, c, c, r);
+    lit.addColorStop(0, '#fbf6e6'); lit.addColorStop(1, '#cfc8b4');
+    ctx.fillStyle = lit;
+    ctx.fill();
+    // seas: the same few dark patches every time, so it reads as the moon
+    ctx.globalCompositeOperation = 'multiply';
+    [[-0.28, -0.3, 0.3], [0.12, -0.36, 0.22], [0.34, -0.06, 0.2], [-0.1, 0.08, 0.26], [0.2, 0.32, 0.17], [-0.42, 0.26, 0.14]].forEach(([x, y, w]) => {
+      const g = ctx.createRadialGradient(c + x * r, c + y * r, 0, c + x * r, c + y * r, w * r);
+      g.addColorStop(0, 'rgba(120,124,134,0.75)'); g.addColorStop(1, 'rgba(255,255,255,1)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256);
+    });
+    ctx.restore();
+    moonTex.needsUpdate = true;
+  }
+  // (a touch under full white, so the glow pass leaves its edge and its phase crisp)
+  const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: moonTex, color: 0xc4c0b4, transparent: true, depthWrite: false }));
+  moon.scale.set(13, 13, 1);
+  scene.add(moon);
 
   // Add night outlines as a separate sphere slightly larger than Earth
   function makeNightOutlineCanvas(w=2048, h=1024){
@@ -2165,6 +2241,7 @@ function initScene(map) {
 
     clouds.material.opacity = (0.5 + mix.atmos * 0.42) * (1 - covered);
     nightOutlineMat.uniforms.opacity.value = 0.6 * (1 - covered);
+    duskMat.uniforms.amount.value = 1 - covered;
     cityMat.uniforms.opacity.value *= (1 - covered);
 
     atmMat.uniforms.more.value = mix.atmos * 0.7;
@@ -2535,7 +2612,8 @@ function initScene(map) {
      --------------------------- */
   const Y_AXIS = new THREE.Vector3(0, 1, 0);
   const sunLocal = sunOverEarth(), sunWorld = new THREE.Vector3(), bufferSize = new THREE.Vector2();
-  let sunCheckedAt = 0;
+  const moonLocal = new THREE.Vector3(1, 0, 0), moonAt = new THREE.Vector3(), sunFromMoon = new THREE.Vector3();
+  let sunCheckedAt = 0, moonCheckedAt = 0;
   let last = 0;
   function animate(now){
     requestAnimationFrame(animate);
@@ -2571,6 +2649,20 @@ function initScene(map) {
     if (now - sunCheckedAt > 30) { sunLocal.copy(sunOverEarth()); sunCheckedAt = now; }
     sunWorld.copy(sunLocal).applyAxisAngle(Y_AXIS, earth.rotation.y);
     sun.position.copy(sunWorld).multiplyScalar(200);
+    duskMat.uniforms.sunDir.value.copy(sunWorld);
+
+    // The moon: in its real direction from the earth (it turns with the earth like the sun does), drawn just outside
+    // the satellites' orbits so it stays in view as the globe turns, its lit side turned toward the sun as we see
+    // the two of them on the screen. (The real one is sixty earth-widths out; only its direction and phase are to scale.)
+    if (now - moonCheckedAt > 60 || !moonCheckedAt) {
+      moonLocal.copy(moonOverEarth());
+      drawMoon(moonLocal.angleTo(sunLocal));
+      moonCheckedAt = now || 1;
+    }
+    moon.position.copy(moonLocal).applyAxisAngle(Y_AXIS, earth.rotation.y).multiplyScalar(172);
+    moonAt.copy(moon.position).project(camera);
+    sunFromMoon.copy(moon.position).addScaledVector(sunWorld, 60).project(camera);
+    moon.material.rotation = Math.atan2((sunFromMoon.y - moonAt.y) * viewH, (sunFromMoon.x - moonAt.x) * viewW);
 
     // City lights and night outlines show on the dark side only (each light by its own spot)
     nightOutlineMat.uniforms.sunDir.value.copy(sunWorld);
@@ -2639,6 +2731,9 @@ function initScene(map) {
     face: (lat, lon) => turnTo(placeOnGlobe(lat, lon, 1)),
     faceSun: () => turnTo(sunLocal),
     faceNight: () => turnTo(sunLocal.clone().negate()),
+    faceDusk: () => turnTo(sunLocal.clone().cross(Y_AXIS).normalize()),
+    moonAside: (by = 1.9) => turnTo(moonLocal.clone().applyAxisAngle(Y_AXIS, by)),
+    moon: () => ({ apart: THREE.MathUtils.radToDeg(moonLocal.angleTo(sunLocal)), x: moon.position.x, y: moon.position.y, z: moon.position.z }),
     spot: () => ({ x: spot.x, y: spot.y, d: spot.d, w: viewW, h: viewH }),
     pause: (on) => { isPaused = on; },
     light: { sun, nightFill }
