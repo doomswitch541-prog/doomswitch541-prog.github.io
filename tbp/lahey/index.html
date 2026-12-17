@@ -429,10 +429,50 @@
         .forecast-flash .gauge { animation: gauge-hit 600ms ease-out; }
         @keyframes gauge-hit { 35% { box-shadow: inset 0 0 5rem rgba(0,0,0,.68), 0 0 4rem rgba(240,182,80,.25); } }
 
+        /* The forecast line is the bit that gets shared, so it reads like one: the page's italic serif, at reading size. */
+        #forecast-copy {
+            max-width: 30ch;
+            min-height: 3em;
+            margin-top: 0.9rem;
+            color: var(--paper);
+            font: italic clamp(1.02rem, 1.55vw, 1.32rem)/1.5 'Libre Caslon Text', Georgia, serif;
+            letter-spacing: 0;
+            text-transform: none;
+        }
+
+        /* The gauge's rim is lit as far as the needle has gone: green at decent, amber in the pocket, red toward liquor. */
+        @property --arc { syntax: '<number>'; inherits: false; initial-value: 0; }
+        .gauge-arc {
+            --arc: var(--pressure);
+            position: absolute;
+            inset: -7px;
+            border-radius: 50%;
+            pointer-events: none;
+            background: conic-gradient(from -22deg, #2b8a5a 0deg, #c9a13a 82deg, #e08a3c 152deg, #c23b1e 224deg, #c23b1e 360deg);
+            -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)), conic-gradient(from -22deg, #000 calc(var(--arc) * 2.24deg), transparent 0);
+            -webkit-mask-composite: source-in;
+            mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)), conic-gradient(from -22deg, #000 calc(var(--arc) * 2.24deg), transparent 0);
+            mask-composite: intersect;
+            filter: drop-shadow(0 0 7px rgba(240, 182, 80, 0.35));
+            transition: --arc 900ms cubic-bezier(.18,.8,.22,1);
+        }
+
+        /* On a wide screen the slider and the three buttons sit on the first screen with the report, not one below it. */
+        @media (min-width: 851px) {
+            .hero { min-height: min(62rem, calc(100dvh - 21rem)); }
+            h1 { font-size: clamp(6rem, min(17vw, 21vh), 14rem); }   /* the title gives a little on a short screen so the controls fit under it */
+            .byline { margin-top: clamp(1.4rem, 3vh, 2.6rem); }
+            .report-copy { padding-top: clamp(1.6rem, 3.5vh, 3rem); padding-bottom: clamp(1.4rem, 3vh, 2.4rem); }
+            .station { padding-top: clamp(1.6rem, 3.5vh, 3rem); padding-bottom: clamp(1.4rem, 3vh, 2.4rem); }
+            .gauge { width: min(100%, 27rem, 40vh); }
+            .forecast-box { margin-top: clamp(1.2rem, 2.6vh, 2.2rem); }
+            .controls { padding-top: clamp(1.1rem, 2.4vh, 2rem); }
+        }
+
         @media (max-width: 850px) {
             .hero { grid-template-columns: 1fr; }
             .report-copy { min-height: 78dvh; border-right: 0; border-bottom: 1px solid rgba(229,217,184,.18); padding-right: 0; }
-            .station { padding-left: 0; min-height: 46rem; }
+            .station { padding-left: 0; min-height: 0; padding-top: 2.75rem; padding-bottom: 2.5rem; }   /* the gauge, the forecast and the controls follow on without a tall empty stretch */
             .station-label { display: none; }
             .controls { grid-template-columns: 1fr; }
             .actions { width: 100%; }
@@ -443,7 +483,7 @@
             .bureau-line span:nth-child(2) { display: none; }
             .byline { grid-template-columns: 1fr; }
             .seal { width: 3.4rem; }
-            .station { min-height: 40rem; }
+            .station { min-height: 0; }
             .actions { flex-direction: column; }
         }
 
@@ -480,6 +520,7 @@
             <div class="station">
                 <span class="station-label">Department of shitwind detection</span>
                 <div class="gauge" aria-label="Liquor pressure gauge">
+                    <span class="gauge-arc" aria-hidden="true"></span>
                     <div class="needle-wrap" aria-hidden="true"><span class="needle"></span></div>
                     <output class="gauge-center" id="pressure-output" for="pressure">62</output>
                     <span class="gauge-unit">Liquor pressure</span>
@@ -657,10 +698,26 @@
                 return lines;
             }
 
+            // The card is set in the page's own type (League Gothic, Libre Caslon, Plex Mono). A canvas only uses a
+            // web font once it has loaded, so the faces are asked for before the card is drawn.
+            async function cardFonts() {
+                if (!document.fonts || !document.fonts.load) return;
+                try {
+                    await Promise.all([
+                        document.fonts.load('400 150px "League Gothic"'),
+                        document.fonts.load('italic 34px "Libre Caslon Text"'),
+                        document.fonts.load('500 16px "IBM Plex Mono"'),
+                    ]);
+                } catch (e) { /* the card still draws, in the fallbacks */ }
+            }
+
             function drawLaheyCard() {
                 const pressure = Math.max(0, Math.min(100, Number(slider.value)));
                 const ctx = shareCanvas.getContext('2d');
                 const W = 1200, H = 630, padX = 76;
+                const PAPER = '#e7dcbd', DIM = 'rgba(231,220,189,.55)', AMBER = '#f0b650';
+                const MONO = '"IBM Plex Mono","Courier New",monospace', GOTHIC = '"League Gothic","Arial Narrow","Helvetica Neue",sans-serif';
+                const spaced = (px) => { if ('letterSpacing' in ctx) ctx.letterSpacing = px; };
                 ctx.clearRect(0, 0, W, H);
 
                 let g = ctx.createLinearGradient(0, 0, W, H);
@@ -678,66 +735,86 @@
                 ctx.strokeStyle = 'rgba(231,220,189,.22)'; ctx.lineWidth = 1;
                 ctx.strokeRect(26.5, 26.5, W - 53, H - 53);
 
+                // the service line and the report's code
                 ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
-                ctx.fillStyle = '#f0b650';
-                ctx.beginPath(); ctx.moveTo(padX, 74); ctx.lineTo(padX + 16, 74); ctx.lineTo(padX + 8, 60); ctx.closePath(); ctx.fill();
-                ctx.fillStyle = 'rgba(231,220,189,.55)';
-                ctx.font = '500 15px "Courier New",monospace';
-                ctx.fillText('SUNNYVALE METEOROLOGICAL SERVICE · DEPT. OF SHITWIND DETECTION', padX + 28, 74);
-                ctx.textAlign = 'right'; ctx.fillStyle = '#f0b650';
-                ctx.font = '700 16px "Courier New",monospace';
-                ctx.fillText(code.textContent, W - padX, 74);
+                ctx.fillStyle = AMBER;
+                ctx.beginPath(); ctx.moveTo(padX, 78); ctx.lineTo(padX + 16, 78); ctx.lineTo(padX + 8, 64); ctx.closePath(); ctx.fill();
+                spaced('3px');
+                ctx.fillStyle = DIM; ctx.font = `500 15px ${MONO}`;
+                ctx.fillText('SUNNYVALE METEOROLOGICAL SERVICE · DEPT. OF SHITWIND DETECTION', padX + 28, 78);
+                ctx.textAlign = 'right'; ctx.fillStyle = AMBER; ctx.font = `500 16px ${MONO}`;
+                ctx.fillText(code.textContent, W - padX, 78);
 
-                ctx.textAlign = 'left';
-                ctx.fillStyle = 'rgba(231,220,189,.55)';
-                ctx.font = '700 44px "Arial Narrow","Helvetica Neue",Arial,sans-serif';
-                ctx.fillText('THE LIQUOR', padX, 150);
-                ctx.fillStyle = '#e7dcbd';
-                ctx.font = '700 92px "Arial Narrow","Helvetica Neue",Arial,sans-serif';
-                ctx.fillText('WEATHER ', padX, 232);
+                // the title, in the page's tall face
+                spaced('0px'); ctx.textAlign = 'left';
+                ctx.fillStyle = DIM; ctx.font = `400 70px ${GOTHIC}`;
+                ctx.fillText('THE LIQUOR', padX, 158);
+                ctx.font = `400 152px ${GOTHIC}`;
+                ctx.fillStyle = PAPER; ctx.fillText('WEATHER ', padX, 282);
                 const wW = ctx.measureText('WEATHER ').width;
-                ctx.fillStyle = '#f0b650';
-                ctx.fillText('REPORT', padX + wW, 232);
+                ctx.fillStyle = AMBER; ctx.fillText('REPORT', padX + wW, 282);
 
-                ctx.font = '600 16px "Courier New",monospace';
+                // the advisory
+                spaced('2.5px'); ctx.font = `500 16px ${MONO}`;
                 const badgeText = 'LIQUOR ADVISORY · ' + title.textContent.toUpperCase();
-                const bw = ctx.measureText(badgeText).width + 30;
+                const bw = ctx.measureText(badgeText).width + 32;
                 ctx.fillStyle = 'rgba(216,98,46,.10)'; ctx.strokeStyle = '#d8622e'; ctx.lineWidth = 1;
-                ctx.beginPath(); ctx.rect(padX, 268, bw, 34); ctx.fill(); ctx.stroke();
-                ctx.fillStyle = '#f0b650'; ctx.textBaseline = 'middle';
-                ctx.fillText(badgeText, padX + 15, 286);
+                ctx.beginPath(); ctx.rect(padX + .5, 314.5, bw, 36); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = AMBER; ctx.textBaseline = 'middle';
+                ctx.fillText(badgeText, padX + 16, 333);
                 ctx.textBaseline = 'alphabetic';
 
-                ctx.fillStyle = '#e7dcbd';
-                ctx.font = 'italic 30px Georgia,serif';
-                wrapText(ctx, copy.textContent, 620).slice(0, 4).forEach((l, i) => ctx.fillText(l, padX, 362 + i * 40));
+                // the forecast line itself (the bit that travels), then who said so
+                spaced('0px'); ctx.fillStyle = PAPER;
+                ctx.font = 'italic 34px "Libre Caslon Text",Georgia,serif';
+                let lines = wrapText(ctx, copy.textContent, 650), size = 34, lead = 44;
+                if (lines.length > 3) { size = 29; lead = 38; ctx.font = 'italic 29px "Libre Caslon Text",Georgia,serif'; lines = wrapText(ctx, copy.textContent, 650).slice(0, 4); }
+                lines.forEach((l, i) => ctx.fillText(l, padX, 402 + i * lead));
+                const by = 402 + (lines.length - 1) * lead + 40;
+                spaced('1px'); ctx.font = `500 15px ${MONO}`; ctx.fillStyle = PAPER;
+                ctx.fillText('“I am the liquor.”', padX, by);
+                const qW = ctx.measureText('“I am the liquor.”   ').width;
+                ctx.fillStyle = DIM; ctx.font = `400 15px ${MONO}`;
+                ctx.fillText('— Jim Lahey · Sunnyvale Trailer Park Supervisor', padX + qW, by);
 
-                ctx.fillStyle = 'rgba(231,220,189,.55)';
-                ctx.font = '500 15px "Courier New",monospace';
-                ctx.fillText('doomswitch541-prog.github.io/tbp/lahey', padX, 556);
+                // foot: when it was filed, and where the report lives
+                spaced('2px'); ctx.font = `400 14px ${MONO}`; ctx.fillStyle = DIM;
+                ctx.fillText(('Special bulletin · Sunnyvale · ' + (document.getElementById('report-time')?.textContent || '')).toUpperCase(), padX, 576);
+                ctx.textAlign = 'right'; ctx.fillStyle = AMBER;
+                ctx.fillText('DOOMSWITCH541-PROG.GITHUB.IO/TBP/LAHEY', W - padX, 576);
 
-                // gauge
-                const cx = 980, cy = 296, R = 116;
+                // gauge: the rim runs green to red and is lit as far as the pressure; the number sits under the hub
+                const cx = 986, cy = 318, R = 118;
                 const start = Math.PI * 0.75, end = Math.PI * 2.25;
-                ctx.lineCap = 'round'; ctx.lineWidth = 22;
-                ctx.strokeStyle = 'rgba(231,220,189,.14)';
+                ctx.lineCap = 'round'; ctx.lineWidth = 20;
+                ctx.strokeStyle = 'rgba(231,220,189,.12)';
                 ctx.beginPath(); ctx.arc(cx, cy, R, start, end); ctx.stroke();
-                const fillEnd = start + (end - start) * (pressure / 100);
-                ctx.strokeStyle = pressure < 20 ? '#2b8a5a' : pressure < 50 ? '#c9a13a' : pressure < 80 ? '#e08a3c' : '#c23b1e';
-                ctx.beginPath(); ctx.arc(cx, cy, R, start, fillEnd); ctx.stroke();
-                ctx.strokeStyle = '#f0b650'; ctx.lineWidth = 4;
-                ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(fillEnd) * (R - 10), cy + Math.sin(fillEnd) * (R - 10)); ctx.stroke();
-                ctx.fillStyle = '#f0b650'; ctx.beginPath(); ctx.arc(cx, cy, 9, 0, 7); ctx.fill();
-                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                ctx.fillStyle = '#e7dcbd'; ctx.font = '700 56px "Arial Narrow","Helvetica Neue",Arial,sans-serif';
-                ctx.fillText(String(pressure).padStart(2, '0'), cx, cy - 2);
-                ctx.textBaseline = 'alphabetic';
-                ctx.fillStyle = 'rgba(231,220,189,.55)'; ctx.font = '600 13px "Courier New",monospace';
-                ctx.fillText('LIQUOR PRESSURE', cx, cy + R + 34);
-                ctx.textAlign = 'left';
+                const stops = [[0, [43, 138, 90]], [.36, [201, 161, 58]], [.68, [224, 138, 60]], [1, [194, 59, 30]]];
+                const tint = (t) => { let i = 0; while (i < stops.length - 2 && t > stops[i + 1][0]) i++; const [t0, c0] = stops[i], [t1, c1] = stops[i + 1], k = Math.max(0, Math.min(1, (t - t0) / (t1 - t0))); return `rgb(${c0.map((v, j) => Math.round(v + (c1[j] - v) * k)).join(',')})`; };
+                const lit = pressure / 100, steps = Math.max(1, Math.round(lit * 72));
+                ctx.lineCap = 'butt';
+                for (let i = 0; i < steps; i++) {
+                    const t0 = (i / steps) * lit, t1 = ((i + 1) / steps) * lit;
+                    ctx.strokeStyle = tint((t0 + t1) / 2);
+                    ctx.beginPath(); ctx.arc(cx, cy, R, start + (end - start) * t0 - 0.004, start + (end - start) * t1 + 0.004); ctx.stroke();
+                }
+                const tipA = start + (end - start) * lit;
+                ctx.lineCap = 'round'; ctx.strokeStyle = AMBER; ctx.lineWidth = 4;
+                ctx.shadowColor = 'rgba(240,182,80,.5)'; ctx.shadowBlur = 12;
+                ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(tipA) * (R - 26), cy + Math.sin(tipA) * (R - 26)); ctx.stroke();
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = AMBER; ctx.beginPath(); ctx.arc(cx, cy, 9, 0, 7); ctx.fill();
+                spaced('0px'); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+                ctx.fillStyle = PAPER; ctx.font = `400 84px ${GOTHIC}`;
+                ctx.fillText(String(pressure).padStart(2, '0'), cx, cy + 92);
+                spaced('3px'); ctx.fillStyle = DIM; ctx.font = `500 13px ${MONO}`;
+                ctx.fillText('LIQUOR PRESSURE', cx, cy + R + 46);
+                spaced('0px'); ctx.textAlign = 'left';
             }
 
-            function canvasBlob() {
+            async function canvasBlob() {
+                await cardFonts();
+                drawLaheyCard();   // drawn once the page's own type is ready
                 return new Promise(res => shareCanvas.toBlob(res, 'image/png'));
             }
 

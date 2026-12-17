@@ -101,9 +101,24 @@
             text-transform: uppercase;
             color: var(--text-tertiary);
         }
+        /* A card with a picture: a still of the piece itself fills the card, its name and line sit on a shade at the foot. */
+        .gallery-grid:has(.has-shot) { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+        .gallery-item.has-shot { aspect-ratio: 4 / 3; background: #05060c; }
+        .gallery-item.has-shot .gallery-link { position: relative; align-items: flex-start; justify-content: flex-end; gap: 4px; padding: var(--space-md); text-align: left; }
+        .gallery-shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(0.95) brightness(0.96); transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1), filter var(--transition-base); }
+        .gallery-item.has-shot .gallery-link::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(5, 6, 12, 0.94) 0%, rgba(5, 6, 12, 0.6) 26%, rgba(5, 6, 12, 0) 54%); pointer-events: none; }
+        .gallery-item.has-shot .icon { display: none; }
+        .gallery-item.has-shot .page-title, .gallery-item.has-shot .page-tag { position: relative; z-index: 1; text-shadow: 0 1px 10px rgba(3, 4, 11, 0.8); }
+        .gallery-item.has-shot .page-title { font-size: 1.05rem; }
+        .gallery-item.has-shot .page-tag { color: var(--text-secondary); }
+        .gallery-item.has-shot:hover .gallery-shot, .gallery-item.has-shot:focus-within .gallery-shot { transform: scale(1.05); filter: none; }
+        @media (prefers-reduced-motion: reduce) { .gallery-shot { transition: none; } .gallery-item.has-shot:hover .gallery-shot { transform: none; } }
         @media (max-width: 768px) {
             .gallery-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: var(--space-sm); }
             .gallery-item .icon { font-size: 1.8rem; }
+            .gallery-grid:has(.has-shot) { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+            .gallery-item.has-shot .gallery-link { padding: var(--space-sm); }
+            .gallery-item.has-shot .page-title { font-size: 0.92rem; }
         }
     </style>
 </head>
@@ -132,8 +147,9 @@
         </header>
 
         <div class="gallery-grid">
-            <div class="gallery-item">
+            <div class="gallery-item has-shot">
                 <a href="/music/broadcast" class="gallery-link">
+                    <img class="gallery-shot" src="/assets/thumbs/broadcast.jpg" alt="" width="800" height="600" loading="lazy" decoding="async">
                     <div class="icon">&#9641;</div>
                     <span class="page-title">RG Broadcast</span>
                     <span class="page-tag">Internet radio</span>
