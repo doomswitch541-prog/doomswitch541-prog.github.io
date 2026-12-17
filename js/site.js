@@ -174,7 +174,11 @@ const ThemeManager = {
 
         const themeSwitch = document.getElementById('theme-switch');
         if (themeSwitch) {
-            themeSwitch.textContent = mode === 'auto' ? 'Auto' : mode.charAt(0).toUpperCase() + mode.slice(1);
+            // The button says what it is (Theme) ahead of the theme it's on.
+            const name = mode === 'auto' ? 'Auto' : mode.charAt(0).toUpperCase() + mode.slice(1);
+            themeSwitch.innerHTML = `<span class="theme-kicker">Theme</span><span class="theme-name">${name}</span>`;
+            themeSwitch.setAttribute('aria-label', `Theme: ${name}`);
+            if (window.rgNavFit) window.rgNavFit();
         }
         document.querySelectorAll('.theme-menu button').forEach(btn => {
             btn.classList.toggle('active', btn.dataset.theme === mode);
@@ -233,7 +237,8 @@ const ThemeManager = {
             btn.id = 'bg-swap-btn';
             btn.className = 'btn';
             btn.title = 'Swap background';
-            btn.textContent = '⤾';
+            btn.innerHTML = '<span class="swap-icon" aria-hidden="true">⤾</span><span class="swap-label">Background</span>';
+            btn.setAttribute('aria-label', 'Swap background');
             btn.addEventListener('click', (e) => { e.stopPropagation(); this.swapBackground(); });
             themeSwitch.parentElement.insertBefore(btn, themeSwitch);
         }
@@ -536,6 +541,40 @@ const EffectSwitch = {
     },
 };
 
+// === Top bar fit ===
+// On a narrow screen the top bar shows every word while there's room for it. When there isn't, the least needed
+// steps back first: the section on the way in a long crumb (Home / Books instead of Home / Archive / Books), then
+// "4o's" in the castle link, then the theme's name (the button still says Theme and the menu marks the one that's
+// on), then the word Background (the button keeps it as its name and tooltip), and last the crumb itself.
+const NavFit = {
+    LEVELS: 5,
+    queued: false,
+    init() {
+        this.bar = document.querySelector('.navbar');
+        if (!this.bar) return;
+        const again = () => this.schedule();
+        if ('ResizeObserver' in window) {
+            const watch = new ResizeObserver(again);
+            [this.bar, ...this.bar.children].forEach(el => watch.observe(el));
+        }
+        addEventListener('resize', again, { passive: true });
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(again);
+        window.rgNavFit = again;
+        this.fit();
+    },
+    schedule() {
+        if (this.queued) return;
+        this.queued = true;
+        requestAnimationFrame(() => { this.queued = false; this.fit(); });
+    },
+    fit() {
+        const bar = this.bar;
+        if (!bar) return;
+        for (let i = 1; i <= this.LEVELS; i++) bar.classList.remove('fit-' + i);
+        for (let i = 1; i <= this.LEVELS && bar.scrollWidth > bar.clientWidth + 1; i++) bar.classList.add('fit-' + i);
+    },
+};
+
 // === Init ===
 document.addEventListener('DOMContentLoaded', () => {
     if (typeof SiteNavigation !== 'undefined') SiteNavigation.init();
@@ -545,4 +584,5 @@ document.addEventListener('DOMContentLoaded', () => {
     HomeWeather.init();
     SkyMarks.init();
     EffectSwitch.init();
+    NavFit.init();
 });
