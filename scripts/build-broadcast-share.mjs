@@ -55,7 +55,8 @@ try{
     const {data:base}=await send('browsingContext.captureScreenshot',{context,origin:'viewport'});
     await evaluate(`(async()=>{window.shareArt=new Image();shareArt.src=${JSON.stringify('data:image/png;base64,'+base)};await shareArt.decode();})()`);
     const template=fs.readFileSync(path.join(root,'music/broadcast/index.html'),'utf8');
-    for(const station of [{stationuuid:'galaxy-radio',name:'RG Broadcast',description:'Live internet radio, under the stars.'},...stations]){
+    // The Broadcast cover (share/galaxy-radio.png) is hand-made now (local source: _cards/broadcast-card.html), so this draws the 20 station cards only.
+    for(const station of stations){
         if(!/^[a-zA-Z0-9-]+$/.test(station.stationuuid))throw Error('Invalid station path');
         const png=await evaluate(`(()=>{
             const station=${JSON.stringify(station)};
@@ -70,7 +71,6 @@ try{
             return canvas.toDataURL('image/png').split(',')[1];
         })()`);
         fs.writeFileSync(path.join(shareDir,station.stationuuid+'.png'),Buffer.from(png,'base64'));
-        if(station.stationuuid==='galaxy-radio')continue;
         const url='https://doomswitch541-prog.github.io/music/broadcast/stations/'+station.stationuuid+'/';
         const title=escape(station.name+' | RG Broadcast'),description=escape(station.description);
         const page=template.replace(/<title>.*?<\/title>/,`<title>${title}</title>`)
@@ -81,5 +81,5 @@ try{
         const dir=path.join(root,'music/broadcast/stations',station.stationuuid);
         fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,'index.html'),page);
     }
-    console.log('Built 20 station link pages, 20 matching galaxy cards, and the Broadcast cover.');
+    console.log('Built 20 station link pages and 20 matching galaxy cards (the Broadcast cover is hand-made).');
 }finally{if(started)await send('session.end').catch(()=>{});socket.close();server.close();}
