@@ -4,6 +4,7 @@
 
 import { cleanFile } from './clean.js';
 import { openEditor } from './editor.js';
+import { startTour } from './tour.js';
 
 const LABELS = {
     location: 'Where it was taken',
@@ -323,6 +324,7 @@ async function takeShared() {
     processFiles(files);
 }
 
+startTour();
 takeShared();
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/scrub/sw.js', { scope: '/scrub/' }).catch(() => {});

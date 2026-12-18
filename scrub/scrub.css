@@ -27,6 +27,10 @@
     --ok: #2c6a4c;
     --warn: #8a4a10;
     --focus: #1d4fd6;
+    --panel: #f5f3ee;
+    --edge: #bdb8ad;
+    --edge-hot: #cf8f38;
+    --accent: #d98a2b;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -46,6 +50,10 @@
         --ok: #8fd4b1;
         --warn: #f1b46c;
         --focus: #8ab4ff;
+        --panel: #101a2e;
+        --edge: #2d3c5b;
+        --edge-hot: #a9c8ff;
+        --accent: #e7b46a;
     }
 }
 
@@ -196,16 +204,13 @@ body.dragging .lit::before { opacity: 1; transform: scale(1.1); }
     text-wrap: pretty;
 }
 
-.home .plain { margin-top: 1.4rem; }
 
 .drop-hint { display: none; margin-top: 1.1rem; color: var(--ink-3); font-size: 0.95rem; }
 
 @media (hover: hover) and (pointer: fine) {
     .drop-hint { display: block; }
-    .home .plain { margin-top: 0.4rem; }
     .lit { width: auto; min-width: 19rem; }
     .save-hint, .saved { text-align: left; }
-    .after { justify-content: flex-start; }
 }
 
 /* ---------- working ---------- */
@@ -281,22 +286,152 @@ body.dragging .lit::before { opacity: 1; transform: scale(1.1); }
 .save-hint { margin-top: 0.75rem; color: var(--ink-3); font-size: 0.95rem; text-align: center; }
 .saved { min-height: 1.5em; margin-top: 0.9rem; color: var(--ok); font-weight: 620; text-align: center; text-wrap: balance; }
 
-.after { display: flex; justify-content: center; gap: 1.6rem; margin-top: 0.6rem; }
+.after { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; margin-top: 1.1rem; }
+.after:has(#send[hidden]) #again { grid-column: 1 / -1; }
 
 /* ---------- footer ---------- */
 
 .foot {
     display: flex;
+    flex-wrap: wrap;
     justify-content: center;
-    gap: 1.8rem;
-    padding: 1rem 1rem max(1.4rem, env(safe-area-inset-bottom));
+    gap: 0.7rem;
+    padding: 1.2rem 1rem max(1.4rem, env(safe-area-inset-bottom));
     font-size: 0.95rem;
     font-weight: 600;
     color: var(--ink-3);
 }
 
-.foot a { text-decoration: none; padding: 0.4rem 0.2rem; }
-.foot a:hover { color: var(--ink); }
+.foot-btn { min-height: 2.9rem; padding: 0 1.05rem; font-size: 0.95rem; color: var(--ink-2); }
+.foot-btn:hover { color: var(--ink); }
+
+/* ---------- secondary buttons: light augmented-ui (vendor/augmented-ui, BSD 2-Clause) ----------
+   Clipped top-left and bottom-right corners, a thin border that warms on hover.
+   augmented-ui draws the border on ::before, so these never use their own pseudo-elements. */
+
+.aug-btn {
+    --aug-tl: 9px;
+    --aug-br: 9px;
+    --aug-border-all: 1.5px;
+    --aug-border-bg: var(--edge);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    min-height: 3.1rem;
+    padding: 0 1.25rem;
+    border: 0;
+    background: var(--panel);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 1rem;
+    font-weight: 650;
+    line-height: 1;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.15s ease-out, color 0.2s ease-out;
+}
+
+.aug-btn svg { width: 1.15rem; height: 1.15rem; flex: none; }
+.aug-btn:hover { --aug-border-bg: var(--edge-hot); }
+.aug-btn:active { transform: scale(0.98); }
+/* the clipped corners would cut an outline off, so focus shows on the border itself */
+.aug-btn:focus-visible { outline: none; --aug-border-all: 2.5px; --aug-border-bg: var(--focus); }
+.aug-btn:disabled { opacity: 0.35; cursor: default; transform: none; --aug-border-bg: var(--edge); }
+
+.sample-btn { width: 100%; margin-top: 1.1rem; }
+
+/* ---------- home: what it cleans, as cards to swipe ---------- */
+
+.tour { margin-top: 2.8rem; }
+
+.tour-track {
+    display: flex;
+    gap: 0.75rem;
+    margin: 0 -1.375rem;
+    padding: 0.25rem 1.375rem 0.6rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 1.375rem;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+}
+
+.tour-track::-webkit-scrollbar { display: none; }
+.tour-track:focus-visible { outline-offset: -2px; }
+
+.tour-card {
+    --aug-tl: 16px;
+    --aug-br: 16px;
+    --aug-border-all: 1.5px;
+    --aug-border-bg: var(--edge);
+    flex: 0 0 84%;
+    display: flex;
+    flex-direction: column;
+    padding: 1.25rem 1.3rem 1.4rem;
+    background: var(--panel);
+    scroll-snap-align: start;
+}
+
+.tour-art { width: 7.5rem; height: 4.5rem; margin: 0 0 0.85rem -0.2rem; }
+.tour-art .ln { fill: none; stroke: var(--ink-2); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.tour-art .hot { fill: var(--accent); }
+.tour-art .gnd { fill: var(--panel); }
+.tour-art .gnd-ln { fill: none; stroke: var(--panel); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.tour-art .cut { fill: none; stroke: var(--ink-3); stroke-width: 2.6; stroke-linecap: round; }
+.tour-art .ink { fill: #000; stroke: var(--ink-3); stroke-width: 1; }
+
+.tour-card h2 { margin: 0 0 0.45rem; font-size: 1.32rem; font-weight: 760; letter-spacing: -0.02em; line-height: 1.2; }
+.tour-card > p { color: var(--ink-2); font-size: 1rem; line-height: 1.5; text-wrap: pretty; }
+
+.tags-lead { padding-top: 1.05rem; color: var(--ink-3); font-size: 0.85rem; font-weight: 700; }
+.tour-card > .tags-lead { color: var(--ink-3); font-size: 0.85rem; }
+
+.tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.45rem 0 0; padding: 0; list-style: none; }
+.tags li {
+    padding: 0.3rem 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--ground);
+    color: var(--ink);
+    font-size: 0.88rem;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.tour-nav { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.7rem; }
+.tour-arrow { width: 3.2rem; min-height: 2.9rem; padding: 0; }
+.tour-arrow svg { width: 1.3rem; height: 1.3rem; }
+
+.tour-dots { display: flex; align-items: center; }
+.tour-dot { position: relative; width: 1.55rem; height: 2.75rem; padding: 0; border: 0; background: none; cursor: pointer; }
+.tour-dot::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin: -0.25rem 0 0 -0.25rem;
+    border-radius: 999px;
+    background: var(--edge);
+    transition: width 0.25s ease-out, margin 0.25s ease-out, background-color 0.25s ease-out;
+}
+.tour-dot[aria-current="true"]::after { width: 1.15rem; margin-left: -0.575rem; background: var(--ink); }
+.tour-dot:focus-visible { outline-offset: -6px; }
+
+/* laptops and up: the cards break out of the narrow column, three across */
+@media (hover: hover) and (pointer: fine) {
+    .sample-btn { width: auto; min-width: 19rem; }
+    .after { grid-template-columns: repeat(2, minmax(0, 12rem)); justify-content: start; }
+}
+
+@media (min-width: 760px) {
+    .tour { margin-inline: calc(50% - min(50vw - 1.5rem, 29rem)); }
+    .tour-track { margin: 0; padding: 0.25rem 0 0.6rem; scroll-padding-inline: 0; }
+    .tour-card { flex-basis: calc((100% - 1.5rem) / 3); }
+}
 
 /* ---------- editor: always dark, like the photo editors people know ---------- */
 

@@ -27,6 +27,7 @@
     <meta name="apple-mobile-web-app-title" content="Scrubber">
     <meta name="mobile-web-app-capable" content="yes">
     <link rel="preload" href="/scrub/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/scrub/vendor/augmented-ui/augmented-ui.min.css">
     <link rel="stylesheet" href="/scrub/scrub.css">
     <script type="module" src="/scrub/app.js"></script>
 </head>
@@ -43,7 +44,70 @@
                 </label>
             </div>
             <p class="drop-hint">or drop them anywhere on this page</p>
-            <button type="button" class="plain" id="sample">Try a sample photo</button>
+            <button type="button" class="aug-btn sample-btn" id="sample" data-augmented-ui="tl-clip br-clip border">Try a sample photo</button>
+
+            <section class="tour" aria-label="What it cleans">
+                <div class="tour-track" id="tour" tabindex="0" aria-label="What it cleans: swipe or use the arrows">
+                    <article class="tour-card" data-augmented-ui="tl-clip br-clip border" aria-roledescription="slide" aria-label="1 of 7">
+                        <svg class="tour-art" viewBox="0 0 120 72" aria-hidden="true"><rect x="22" y="14" width="76" height="52" rx="7" class="ln"/><path d="m22 56 20-16 13 10 14-12 29 22" class="ln"/><path d="M60 6c-7 0-12 5-12 11 0 9 12 20 12 20s12-11 12-20c0-6-5-11-12-11Z" class="hot"/><circle cx="60" cy="17" r="4" class="gnd"/><path d="M90 8l14 14M104 8 90 22" class="cut"/></svg>
+                        <h2>Where it was taken</h2>
+                        <p>Phones save the exact spot a photo was taken, down to a few meters. That comes out.</p>
+                        <p class="tags-lead">Removes</p>
+                        <ul class="tags"><li>GPS location</li><li>Altitude</li><li>Which way the camera faced</li></ul>
+                    </article>
+                    <article class="tour-card" data-augmented-ui="tl-clip br-clip border" aria-roledescription="slide" aria-label="2 of 7">
+                        <svg class="tour-art" viewBox="0 0 120 72" aria-hidden="true"><rect x="24" y="8" width="34" height="58" rx="7" class="ln"/><path d="M36 14h10" class="ln"/><circle cx="41" cy="27" r="6" class="hot"/><circle cx="82" cy="38" r="18" class="ln"/><path d="M82 27v11l8 5" class="ln"/><path d="M104 14l12 12M116 14l-12 12" class="cut"/></svg>
+                        <h2>Which phone, and when</h2>
+                        <p>The phone or camera that took it, how it was set, and the date and time down to the second.</p>
+                        <p class="tags-lead">Removes</p>
+                        <ul class="tags"><li>Phone make and model</li><li>Lens and settings</li><li>Serial numbers</li><li>Date and time</li></ul>
+                    </article>
+                    <article class="tour-card" data-augmented-ui="tl-clip br-clip border" aria-roledescription="slide" aria-label="3 of 7">
+                        <svg class="tour-art" viewBox="0 0 120 72" aria-hidden="true"><rect x="40" y="8" width="62" height="44" rx="6" class="ln"/><rect x="18" y="22" width="44" height="32" rx="5" class="hot"/><path d="m18 48 12-9 8 6 9-7 15 11" class="gnd-ln"/><path d="M40 60h62" class="ln"/><path d="M46 60v6M58 60v6M70 60v6M82 60v6M94 60v6" class="ln"/></svg>
+                        <h2>Hidden copies and extras</h2>
+                        <p>Files can carry more than the one picture: a tiny copy from before it was cropped, or the short video in a motion photo.</p>
+                        <p class="tags-lead">Removes</p>
+                        <ul class="tags"><li>Hidden small copy</li><li>Motion-photo video</li><li>HDR layer</li><li>Leftovers from old crops</li></ul>
+                    </article>
+                    <article class="tour-card" data-augmented-ui="tl-clip br-clip border" aria-roledescription="slide" aria-label="4 of 7">
+                        <svg class="tour-art" viewBox="0 0 120 72" aria-hidden="true"><rect x="20" y="12" width="64" height="50" rx="7" class="ln"/><path d="M30 26h40M30 36h32M30 46h38" class="ln"/><path d="M96 10c1 9 5 13 14 14-9 1-13 5-14 14-1-9-5-13-14-14 9-1 13-5 14-14Z" class="hot"/><path d="M98 46l12 12M110 46 98 58" class="cut"/></svg>
+                        <h2>AI labels and prompts</h2>
+                        <p>Some AI image tools save the words used to make a picture inside it, plus a "made with AI" tag.</p>
+                        <p class="tags-lead">Removes</p>
+                        <ul class="tags"><li>AI prompts</li><li>AI settings</li><li>"Made with AI" tags</li></ul>
+                    </article>
+                    <article class="tour-card" data-augmented-ui="tl-clip br-clip border" aria-roledescription="slide" aria-label="5 of 7">
+                        <svg class="tour-art" viewBox="0 0 120 72" aria-hidden="true"><rect x="22" y="8" width="56" height="58" rx="6" class="ln"/><path d="M32 22h36M32 32h30M32 42h34" class="ln"/><circle cx="88" cy="44" r="16" class="hot"/><path d="M88 35v9l6 4" class="gnd-ln"/><path d="M32 54h18" class="ln"/></svg>
+                        <h2>Editing history and notes</h2>
+                        <p>Which apps touched the photo and when, plus captions and names tucked inside the file.</p>
+                        <p class="tags-lead">Removes</p>
+                        <ul class="tags"><li>Apps that edited it</li><li>Edit times</li><li>Captions and comments</li><li>Author names</li><li>The date in the file name</li></ul>
+                    </article>
+                    <article class="tour-card" data-augmented-ui="tl-clip br-clip border" aria-roledescription="slide" aria-label="6 of 7">
+                        <svg class="tour-art" viewBox="0 0 120 72" aria-hidden="true"><rect x="22" y="8" width="76" height="58" rx="7" class="ln"/><path d="M32 20h28M32 30h44M32 50h20" class="ln"/><rect x="58" y="40" width="32" height="16" rx="2" class="ink"/><rect x="30" y="38" width="22" height="7" rx="1" class="ink"/></svg>
+                        <h2>Cover names and faces</h2>
+                        <p>Some things are in the picture itself. Black them out, and what's under the box is gone, not blurred.</p>
+                        <p class="tags-lead">Good for</p>
+                        <ul class="tags"><li>Names and numbers in screenshots</li><li>Faces</li><li>License plates</li><li>House numbers</li></ul>
+                    </article>
+                    <article class="tour-card" data-augmented-ui="tl-clip br-clip border" aria-roledescription="slide" aria-label="7 of 7">
+                        <svg class="tour-art" viewBox="0 0 120 72" aria-hidden="true"><rect x="40" y="6" width="38" height="62" rx="8" class="ln"/><path d="M53 12h12" class="ln"/><path d="M59 22l14 5v10c0 9-6 15-14 18-8-3-14-9-14-18V27Z" class="hot"/><path d="m53 38 5 5 8-9" class="gnd-ln"/></svg>
+                        <h2>Never leaves your phone</h2>
+                        <p>Cleaned inside your browser. Works in airplane mode. The person who made this page can't see your photos.</p>
+                        <p class="tags-lead">Works with</p>
+                        <ul class="tags"><li>Photos: JPG, PNG, WebP</li><li>Videos: MP4, MOV</li></ul>
+                    </article>
+                </div>
+                <div class="tour-nav">
+                    <button type="button" class="aug-btn tour-arrow" id="tour-prev" data-augmented-ui="tl-clip br-clip border" aria-label="Previous card">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+                    </button>
+                    <div class="tour-dots" id="tour-dots"></div>
+                    <button type="button" class="aug-btn tour-arrow" id="tour-next" data-augmented-ui="tl-clip br-clip border" aria-label="Next card">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                    </button>
+                </div>
+            </section>
         </section>
 
         <section class="working" id="working" hidden>
@@ -64,8 +128,14 @@
             <p class="save-hint" id="save-hint" hidden>Then tap Save Image.</p>
             <p class="saved" id="saved" role="status"></p>
             <div class="after">
-                <button type="button" class="plain" id="send" hidden>Send</button>
-                <button type="button" class="plain" id="again">Clean more</button>
+                <button type="button" class="aug-btn" id="send" data-augmented-ui="tl-clip br-clip border" hidden>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+                    Send
+                </button>
+                <button type="button" class="aug-btn" id="again" data-augmented-ui="tl-clip br-clip border">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    Clean more
+                </button>
             </div>
         </section>
     </main>
@@ -99,8 +169,14 @@
     </section>
 
     <footer class="foot">
-        <a href="/scrub/help/">Help</a>
-        <a href="/">RG HQ</a>
+        <a class="aug-btn foot-btn" href="/scrub/help/" data-augmented-ui="tl-clip br-clip border">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.2-2.4 3.7"/><path d="M12 17.2v.1"/></svg>
+            Help &amp; privacy
+        </a>
+        <a class="aug-btn foot-btn" href="/" data-augmented-ui="tl-clip br-clip border">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 11 8-6 8 6"/><path d="M6 10v9h12v-9"/></svg>
+            RG HQ
+        </a>
     </footer>
 </body>
 </html>

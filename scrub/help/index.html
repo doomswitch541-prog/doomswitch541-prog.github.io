@@ -22,6 +22,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/scrub/icons/scrub-32.png">
     <link rel="apple-touch-icon" sizes="180x180" href="/scrub/icons/scrub-180.png">
     <link rel="preload" href="/scrub/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/scrub/vendor/augmented-ui/augmented-ui.min.css">
     <link rel="stylesheet" href="/scrub/scrub.css">
 </head>
 <body class="help">
@@ -116,8 +117,14 @@
         </dl>
 
         <footer class="foot">
-            <a href="/scrub/">Photo Scrubber</a>
-            <a href="/">RG HQ</a>
+            <a class="aug-btn foot-btn" href="/scrub/" data-augmented-ui="tl-clip br-clip border">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m21 15.5-4.6-4.6a1.5 1.5 0 0 0-2.1 0L5.5 19.5"/></svg>
+                Photo Scrubber
+            </a>
+            <a class="aug-btn foot-btn" href="/" data-augmented-ui="tl-clip br-clip border">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 11 8-6 8 6"/><path d="M6 10v9h12v-9"/></svg>
+                RG HQ
+            </a>
         </footer>
     </main>
 </body>
