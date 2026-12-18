@@ -293,6 +293,53 @@ button { font: inherit; color: inherit; }
 
 body.dragging .lit::before { opacity: 1; transform: scale(1.1); }
 
+/* ready: once a photo is clean, Save breathes in twice (bloom.heat.ramp) and stays a little brighter */
+.lit.ready::before { inset: -90% -6%; opacity: 1; animation: breathe 1.5s ease-in-out 2; }
+.same { font-weight: 600; }
+.lit.ready { box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06), 0 16px 32px -14px rgba(201, 134, 50, 0.55); }
+@keyframes breathe {
+    0%, 100% { transform: scale(1); opacity: 0.9; }
+    50% { transform: scale(1.16); opacity: 1; }
+}
+
+/* ---------- the dock: the main action, close at hand when its button has scrolled away ---------- */
+
+.dock {
+    position: fixed;
+    left: 50%;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    z-index: 8;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    width: min(100% - 1.5rem, 30rem);
+    padding: 0.45rem;
+    border: 1px solid var(--glass-line);
+    border-radius: 999px;
+    background: var(--glass-strong);
+    -webkit-backdrop-filter: blur(24px) saturate(1.5);
+    backdrop-filter: blur(24px) saturate(1.5);
+    box-shadow: inset 0 1px 0 var(--glass-rim), 0 18px 40px -18px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    transform: translate(-50%, 130%);
+    transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s ease-out;
+    pointer-events: none;
+}
+
+.dock.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.dock .dock-lit { flex: 1; }
+.dock .lit { width: 100%; min-width: 0; min-height: 3.1rem; padding: 0 1.1rem; font-size: 1.02rem; }
+.dock .lit::before { inset: -45% 0; filter: blur(10px); opacity: 0.7; }
+.dock .lit svg { width: 1.2rem; height: 1.2rem; }
+.dock .dock-sample { min-height: 3.1rem; padding: 0 1rem; border: 0; background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--ink-2); font-size: 0.95rem; }
+.dock .dock-sample:hover { background: var(--chip); color: var(--ink); }
+body.dock-on .foot { padding-bottom: calc(5.4rem + env(safe-area-inset-bottom)); }
+
+@media (prefers-reduced-motion: reduce) {
+    .dock { transition: none; }
+    .lit.ready::before { animation: none; }
+}
+
 /* ---------- home ---------- */
 
 .home { margin: auto 0; padding-bottom: 4svh; }

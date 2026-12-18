@@ -67,7 +67,47 @@ function show(id) {
     window.scrollTo(0, 0);
     const title = $(id).querySelector('h1');
     if (title && id !== 'home') title.focus({ preventScroll: true });
+    watchDock();
 }
+
+const ICON_CLEAN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.6 4 2.6 6 6.5 6.8-3.9.8-5.9 2.8-6.5 6.8-.6-4-2.6-6-6.5-6.8C9.4 9 11.4 7 12 3Z"/><path d="M19 15.5c.3 1.6 1 2.3 2.5 2.6-1.5.3-2.2 1-2.5 2.6-.3-1.6-1-2.3-2.5-2.6 1.5-.3 2.2-1 2.5-2.6Z"/></svg>';
+const ICON_SAVE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11"/><path d="m7.5 9.5 4.5 4.5 4.5-4.5"/><path d="M4 15v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3"/></svg>';
+
+/* ---------- the dock: the page's main action, close at hand whenever its real button is out of view ---------- */
+
+const dock = $('dock');
+const dockGo = $('dock-go');
+const dockSample = $('dock-sample');
+let dockTarget = null;
+let targetSeen = true;
+const dockWatch = new IntersectionObserver((entries) => {
+    for (const e of entries) targetSeen = e.isIntersecting;
+    syncDock();
+}, { threshold: 0.5 });
+
+function watchDock() {
+    dockWatch.disconnect();
+    dockTarget = !$('home').hidden ? $('choose') : !$('results').hidden && !$('go').hidden ? $('go') : null;
+    targetSeen = true;
+    if (dockTarget) dockWatch.observe(dockTarget);
+    syncDock();
+}
+
+function syncDock() {
+    const home = dockTarget === $('choose');
+    const on = !!dockTarget && !targetSeen;
+    dock.classList.toggle('show', on);
+    dock.inert = !on;
+    document.body.classList.toggle('dock-on', !!dockTarget);
+    dockSample.hidden = !home;
+    if (home) dockGo.innerHTML = $('choose').querySelector('svg').outerHTML + '<span>Choose photos</span>';
+    else if (dockTarget) dockGo.innerHTML = $('go').innerHTML;
+    dockGo.disabled = !home && $('go').disabled;
+    dockGo.classList.toggle('ready', !home && $('go').classList.contains('ready'));
+}
+
+dockGo.addEventListener('click', () => (dockTarget === $('choose') ? $('picker').click() : $('go').click()));
+dockSample.addEventListener('click', () => $('sample').click());
 
 function reset() {
     clearTimeout(finishTimer);
@@ -215,9 +255,9 @@ function render() {
     $('checks').hidden = !kinds.length;
     $('privacy-note').hidden = !kinds.length;
 
-    $('same').textContent = good.some((i) => i.edited)
+    $('same').textContent = plural(good.length, 'Your clean copy is ready. ', 'Your clean copies are ready. ') + (good.some((i) => i.edited)
         ? 'Edited photos are saved fresh at high quality.'
-        : plural(good.length, 'Same quality as the original.', 'Same quality as the originals.');
+        : plural(good.length, 'Same quality as the original.', 'Same quality as the originals.'));
     $('same').hidden = !(phase === 'clean' && good.length);
 
     // anything that couldn't be cleaned, said plainly
@@ -239,9 +279,20 @@ function render() {
     const iosShare = IOS && canShare;
     go.hidden = !files.length;
     go.disabled = phase === 'cleaning';
-    if (!clean) go.textContent = one ? `Clean ${what}` : `Clean ${good.length} ${what}`;
-    else if (phase === 'cleaning') go.textContent = 'Cleaning…';
-    else go.textContent = iosShare ? 'Save to Photos' : ANDROID || IOS ? 'Save' : 'Download';
+    let label;
+    let icon = '';
+    if (!clean) { label = one ? `Clean ${what}` : `Clean ${good.length} ${what}`; icon = ICON_CLEAN; }
+    else if (phase === 'cleaning') label = 'Cleaning…';
+    else {
+        // say exactly what to do: save it to Photos, save it, or download it
+        const count = one ? what : `${good.length} ${what}`;
+        label = iosShare ? 'Save to Photos' : ANDROID || IOS ? `Save ${count}` : `Download ${count}`;
+        icon = ICON_SAVE;
+    }
+    go.innerHTML = icon + '<span></span>';
+    go.lastChild.textContent = label;
+    // once it's clean, the glow breathes in twice and stays brighter: this is the next step
+    go.classList.toggle('ready', phase === 'clean' && files.length > 0);
 
     const videos = good.filter((i) => i.video).length;
     const n = files.length;
@@ -252,6 +303,7 @@ function render() {
     $('send').hidden = !(phase === 'clean' && canShare && !iosShare);
     $('again').textContent = phase === 'clean' ? 'Clean more' : 'Start over';
     $('again').hidden = phase === 'cleaning';
+    if (!$('results').hidden) watchDock();
 }
 
 function shot(it, one) {
@@ -472,6 +524,7 @@ async function takeShared() {
 }
 
 startTour();
+watchDock();
 takeShared();
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/scrub/sw.js', { scope: '/scrub/' }).catch(() => {});
