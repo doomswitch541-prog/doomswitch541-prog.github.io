@@ -156,7 +156,7 @@ button { font: inherit; color: inherit; }
 /* ---------- materials ---------- */
 
 /* depth.1, L3 regular: frosted panel with a lit top rim */
-.tour-card, .checks, .problems, .help dl, .help ul {
+.tour-card, .checks, .steps-list, .problems, .help dl, .help ul {
     background: var(--glass);
     -webkit-backdrop-filter: blur(24px) saturate(1.5);
     backdrop-filter: blur(24px) saturate(1.5);
@@ -312,7 +312,7 @@ body.dragging .lit::before { opacity: 1; transform: scale(1.1); }
 /* What it removes: one card at a time, centered, arrows riding the photo's sides.
    Every card leads with a real photo wearing that card's date stamp, the same stamps the cleaning wipes off. */
 
-.tour { margin-top: 2.8rem; }
+.tour { margin-top: 2.4rem; }
 
 .tour-title { margin: 0 0 0.75rem 0.25rem; color: var(--ink-2); font-size: 1.05rem; font-weight: 750; letter-spacing: -0.01em; }
 
@@ -577,7 +577,55 @@ body.dragging .lit::before { opacity: 1; transform: scale(1.1); }
 /* the list, grouped like an iPhone settings list: amber rings when found, green ticks when gone */
 .checks-lead { margin: 0 0 0.5rem 1.1rem; color: var(--ink-3); font-size: 0.92rem; font-weight: 650; }
 .checks { list-style: none; margin: 0 0 1.2rem; padding: 0.3rem 0; }
-.checks li { display: flex; align-items: center; gap: 0.85rem; padding: 0.66rem 1.1rem; font-size: 1.02rem; font-weight: 600; }
+.checks li { display: flex; align-items: flex-start; gap: 0.85rem; padding: 0.7rem 1.1rem; font-size: 1.02rem; font-weight: 600; }
+.checks .tick { margin-top: 0.05rem; }
+
+/* the real values read out of the photo, struck through as they come off */
+.row-text { display: flex; flex-direction: column; gap: 0.18rem; min-width: 0; }
+.row-label { line-height: 1.35; }
+.row-value {
+    color: var(--ink-2);
+    font-size: 0.92rem;
+    font-weight: 520;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    text-decoration-line: line-through;
+    text-decoration-color: transparent;
+    text-decoration-thickness: 1.5px;
+}
+[data-phase="clean"] .row-value { color: var(--ink-3); text-decoration-color: currentColor; }
+[data-phase="cleaning"] .row-value { animation: strike 0.35s ease-out calc(var(--i) * 170ms + 80ms) both; }
+@keyframes strike { to { color: var(--ink-3); text-decoration-color: var(--ink-3); } }
+
+.row-thumb { width: 7rem; margin-top: 0.45rem; border-radius: 8px; outline: 1.5px dashed var(--found); outline-offset: 2px; transition: opacity 0.3s, filter 0.3s; }
+[data-phase="clean"] .row-thumb { opacity: 0.4; filter: grayscale(1); outline-color: var(--ink-3); }
+[data-phase="cleaning"] .row-thumb { animation: thumb-off 0.4s ease-out calc(var(--i) * 170ms + 80ms) both; }
+@keyframes thumb-off { to { opacity: 0.4; filter: grayscale(1); } }
+
+.privacy-note { display: flex; align-items: center; gap: 0.5rem; margin: -0.6rem 0 1.4rem 1.1rem; color: var(--ink-3); font-size: 0.9rem; font-weight: 600; }
+.privacy-note svg { width: 1rem; height: 1rem; flex: none; }
+
+/* How it works: a real sequence, so it gets numbers */
+.steps { margin-top: 2.8rem; }
+.steps-list { list-style: none; margin: 0; padding: 0.3rem 0; }
+.steps-list li { display: flex; gap: 0.9rem; align-items: flex-start; padding: 0.8rem 1.1rem; }
+.steps-list li + li { border-top: 1px solid var(--glass-line); }
+.steps-list b { display: block; font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-size: 1.4rem; font-weight: 600; line-height: 1.15; }
+.steps-list span:not(.step-n) { display: block; margin-top: 0.15rem; color: var(--ink-2); font-size: 0.98rem; line-height: 1.45; }
+.step-n {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 1.85rem;
+    height: 1.85rem;
+    margin-top: 0.1rem;
+    border-radius: 50%;
+    background: var(--face);
+    color: var(--face-ink);
+    font-size: 0.92rem;
+    font-weight: 800;
+    box-shadow: inset 0 1px 0 var(--glass-rim), 0 0 0 1px var(--glass-line);
+}
 .checks li + li { border-top: 1px solid var(--glass-line); }
 
 .tick { flex: none; width: 1.6rem; height: 1.6rem; }

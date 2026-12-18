@@ -104,6 +104,117 @@ export function sniff(h) {
     return 'unknown';
 }
 
+/* ---------- the real values, in plain words, shown only on the visitor's own screen ---------- */
+
+const utf8 = new TextDecoder('utf-8');
+const utf16le = new TextDecoder('utf-16le');
+const tidy = (s) => String(s ?? '').replace(/\0[\s\S]*$/, '').replace(/[\u0000-\u001F\u007F]+/g, ' ').replace(/\s+/g, ' ').trim();
+const clip = (s, n = 140) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
+const lab = (label, value) => (value ? `${label}: ${value}` : '');
+const decodeXml = (s) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'");
+
+/** Records a kind, with a readable line about exactly what's in it.
+    No text (undefined/null) records the kind alone; an empty string means the value wasn't there, so nothing is recorded. */
+function note(found, kind, text) {
+    if (text === '') return;
+    found.add(kind);
+    const t = clip(tidy(text));
+    if (!t) return;
+    found.details ??= {};
+    const list = (found.details[kind] ??= []);
+    if (!list.includes(t) && list.length < 6) list.push(t);
+}
+
+/** A phone model short enough for a stamp: no parentheses, whole words, 18 letters at most. */
+function stampModel(m) {
+    let out = '';
+    for (const w of tidy(m).replace(/\s*\([^)]*\)\s*$/, '').toUpperCase().split(' ')) {
+        if ((out + ' ' + w).trim().length > 18) break;
+        out = (out + ' ' + w).trim();
+    }
+    return out || tidy(m).toUpperCase().slice(0, 18);
+}
+
+/** The short value printed on the photo's date stamp for a kind (first one found wins). */
+function stamp(found, kind, text) {
+    if (!text) return;
+    found.stamps ??= {};
+    found.stamps[kind] ??= text;
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "2025:11:03 14:22:33" (EXIF) or "2025-11-03T14:22:33" (XMP) → "Nov 3, 2025, 2:22:33 PM", and the stamp "’25 11 03". */
+function readableDate(s) {
+    const m = /(\d{4})[:-](\d{2})[:-](\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(s || '');
+    if (!m) return null;
+    const [, y, mo, d, h, mi, se] = m;
+    if (+mo < 1 || +mo > 12 || +d < 1 || +d > 31) return null;
+    let text = `${MONTHS[+mo - 1]} ${+d}, ${y}`;
+    if (h !== undefined) text += `, ${+h % 12 || 12}:${mi}${se ? ':' + se : ''} ${+h < 12 ? 'AM' : 'PM'}`;
+    return { text, stamp: `’${y.slice(2)} ${mo} ${d}` };
+}
+
+function coords(lat, lon) {
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+    const ns = lat < 0 ? 'S' : 'N';
+    const ew = lon < 0 ? 'W' : 'E';
+    return {
+        text: `${Math.abs(lat).toFixed(4)}° ${ns}, ${Math.abs(lon).toFixed(4)}° ${ew}`,
+        stamp: `${Math.abs(lat).toFixed(2)}${ns} ${Math.abs(lon).toFixed(2)}${ew}`,
+    };
+}
+
+/** ISO 6709, the way phones write video locations: "+29.9511-090.0715+005.123/". */
+function iso6709(s) {
+    const m = /([+-]\d{1,2}(?:\.\d+)?)([+-]\d{1,3}(?:\.\d+)?)([+-]\d+(?:\.\d+)?)?/.exec(s || '');
+    if (!m) return null;
+    return { c: coords(+m[1], +m[2]), alt: m[3] !== undefined ? +m[3] : null };
+}
+
+const COMPASS = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
+const sizeText = (n) => (n < 1024 ? `${n} bytes` : n < 1048576 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`);
+
+/** What the bytes after a picture's end look like. */
+function trailerLine(t, png) {
+    const head = latin(t.subarray(0, Math.min(t.length, 8192)));
+    let what = 'extra data';
+    if (head.includes('ftyp')) what = 'a short video (a motion photo)';
+    else if (head.includes('\xFF\xD8\xFF')) what = 'another picture (an HDR layer or depth map)';
+    else if (png && head.includes('IDAT')) what = 'leftovers of an older version of the image (a cropped screenshot can keep its uncropped part here)';
+    return `${sizeText(t.length)} tacked on after the picture: ${what}`;
+}
+
+/** Who wrote a C2PA "content credentials" block, when it says. */
+function c2paLine(b) {
+    const s = latin(b.subarray(0, Math.min(b.length, 65536)));
+    const m = /claim_generator(?:_info)?[\s\S]{0,12}?([A-Za-z][A-Za-z0-9 ._\-/]{2,60})/.exec(s);
+    return m ? `Content credentials (C2PA) written by ${tidy(m[1])}` : 'Content credentials (C2PA)';
+}
+
+/** IPTC, the photo-agency fields Photoshop keeps: captions, bylines, even the city. */
+const IPTC = {
+    0x19: ['notes', 'Keyword'], 0x37: ['date', 'Created'], 0x50: ['notes', 'Byline'], 0x55: ['notes', 'Byline title'],
+    0x5A: ['location', 'City'], 0x5C: ['location', 'Place'], 0x5F: ['location', 'State'], 0x65: ['location', 'Country'],
+    0x69: ['notes', 'Headline'], 0x6E: ['notes', 'Credit'], 0x73: ['notes', 'Source'], 0x74: ['notes', 'Copyright'], 0x78: ['notes', 'Caption'],
+};
+
+function readIptc(b, found) {
+    for (let i = 0; i + 5 <= b.length; i++) {
+        if (b[i] !== 0x1C || b[i + 1] !== 0x02) continue;
+        const ds = b[i + 2];
+        const len = (b[i + 3] << 8) | b[i + 4];
+        if (len & 0x8000 || i + 5 + len > b.length) continue;
+        const m = IPTC[ds];
+        if (m) {
+            let v = tidy(utf8.decode(b.subarray(i + 5, i + 5 + len)));
+            if (ds === 0x37) { const d = readableDate(v.replace(/^(\d{4})(\d{2})(\d{2})$/, '$1:$2:$3')); if (d) v = d.text; }
+            note(found, m[0], lab(m[1], v));
+        }
+        i += 4 + len;
+    }
+}
+
 /* ---------- EXIF and XMP: what's inside ---------- */
 
 const IFD0_KIND = new Map([
@@ -132,10 +243,10 @@ function noteSource(found, make, model = '') {
     else found.source = ANDROID_MAKERS.test(make) ? 'android' : 'camera';
 }
 
-/** Reads a TIFF-style EXIF block. Adds the kinds it holds; reports the orientation tag. */
+/** Reads a TIFF-style EXIF block: notes each kind with the real values, reports the orientation tag, keeps the hidden small copy. */
 function readExif(t, found, setOrientation = () => {}) {
     try {
-        if (t.length < 8) { found.add('other'); return; }
+        if (t.length < 8) { note(found, 'other', 'A broken EXIF block'); return; }
         const le = t[0] === 0x49;
         const g16 = (o) => (le ? t[o] | (t[o + 1] << 8) : (t[o] << 8) | t[o + 1]);
         const g32 = (o) => (le ? (t[o] | (t[o + 1] << 8) | (t[o + 2] << 16) | (t[o + 3] << 24))
@@ -152,53 +263,196 @@ function readExif(t, found, setOrientation = () => {}) {
             const nextAt = off + 2 + n * 12;
             return { list, next: nextAt + 4 <= t.length ? g32(nextAt) : 0 };
         };
-        const ifd0 = ifd(g32(4));
-        const text = (e) => {
-            if (e.type !== 2 || !e.count) return '';
-            const at = e.count <= 4 ? e.at : g32(e.at);
-            return ascii(t, at, Math.min(e.count, 64)).replace(/\0[\s\S]*$/, '').trim();
+        const SIZE = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 8: 2, 9: 4, 10: 8 };
+        const where = (e) => {
+            const n = (SIZE[e.type] || 1) * e.count;
+            const at = n <= 4 ? e.at : g32(e.at);
+            return at + n <= t.length ? { at, n } : null;
         };
-        const make = ifd0.list.find((e) => e.tag === 0x010F);
-        const model = ifd0.list.find((e) => e.tag === 0x0110);
-        if (make) noteSource(found, text(make), model ? text(model) : '');
+        const str = (e) => { const w = e && where(e); return w ? tidy(utf8.decode(t.subarray(w.at, w.at + Math.min(w.n, 400)))) : ''; };
+        const xp = (e) => { const w = e && where(e); return w ? tidy(utf16le.decode(t.subarray(w.at, w.at + w.n))) : ''; };
+        const num = (e, i = 0) => {
+            const w = e && where(e);
+            if (!w) return NaN;
+            if (e.type === 3) return g16(w.at + 2 * i);
+            if (e.type === 4 || e.type === 9) return g32(w.at + 4 * i);
+            if (e.type === 5 || e.type === 10) {
+                const n = g32(w.at + 8 * i);
+                const d = g32(w.at + 8 * i + 4);
+                return d ? (e.type === 10 ? (n | 0) / (d | 0) : n / d) : NaN;
+            }
+            if (e.type === 1 || e.type === 7) return t[w.at + i];
+            return NaN;
+        };
+        const comment = (e) => {
+            const w = e && where(e);
+            if (!w || w.n <= 8) return '';
+            const body = t.subarray(w.at + 8, w.at + w.n);
+            return tidy(/^UNICODE/.test(ascii(t, w.at, 8)) ? new TextDecoder(le ? 'utf-16le' : 'utf-16be').decode(body) : utf8.decode(body));
+        };
+        const get = (list, tag) => list.find((e) => e.tag === tag);
+
+        const ifd0 = ifd(g32(4));
+        const makeS = str(get(ifd0.list, 0x010F));
+        const modelS = str(get(ifd0.list, 0x0110));
+        if (makeS || modelS) {
+            noteSource(found, makeS, modelS);
+            note(found, 'camera', modelS.toLowerCase().startsWith(makeS.toLowerCase()) ? modelS : `${makeS} ${modelS}`);
+            stamp(found, 'camera', stampModel(modelS || makeS));
+        }
         let exifAt = 0;
         let gpsAt = 0;
         for (const e of ifd0.list) {
-            if (e.tag === 0x0112) setOrientation(e.type === 3 ? g16(e.at) : 1);
-            else if (e.tag === 0x8769) exifAt = g32(e.at);
-            else if (e.tag === 0x8825) gpsAt = g32(e.at);
-            else if (IFD0_KIND.has(e.tag)) found.add(IFD0_KIND.get(e.tag));
-            else if (!IFD0_PLAIN.has(e.tag)) found.add('other');
+            switch (e.tag) {
+                case 0x0112: setOrientation(e.type === 3 ? g16(e.at) : 1); break;
+                case 0x8769: exifAt = g32(e.at); break;
+                case 0x8825: gpsAt = g32(e.at); break;
+                case 0x010F: case 0x0110: break;
+                case 0x0131: note(found, 'camera', lab('Software', str(e))); break;
+                case 0x013C: note(found, 'camera', lab('Made on', str(e))); break;
+                case 0x0132: { const d = readableDate(str(e)); note(found, 'date', d && `Last changed ${d.text}`); break; }
+                case 0x010E: note(found, 'notes', lab('Description', str(e))); break;
+                case 0x013B: note(found, 'notes', lab('Artist', str(e))); break;
+                case 0x8298: note(found, 'notes', lab('Copyright', str(e))); break;
+                case 0x9C9B: note(found, 'notes', lab('Title', xp(e))); break;
+                case 0x9C9C: note(found, 'notes', lab('Comment', xp(e))); break;
+                case 0x9C9D: note(found, 'notes', lab('Author', xp(e))); break;
+                case 0x9C9E: note(found, 'notes', lab('Tags', xp(e))); break;
+                case 0x9C9F: note(found, 'notes', lab('Subject', xp(e))); break;
+                case 0x4746: case 0x4749: note(found, 'notes', 'A star rating'); break;
+                case 0x02BC: note(found, 'history', 'Editing notes (XMP) tucked inside the EXIF'); break;
+                case 0x83BB: note(found, 'history', 'Photo-agency fields (IPTC) tucked inside the EXIF'); break;
+                default: if (!IFD0_PLAIN.has(e.tag)) note(found, 'other');
+            }
         }
+
+        // the hidden small copy, pulled out so it can be shown
         if (ifd0.next) {
-            try { if (ifd(ifd0.next).list.length) found.add('thumbnail'); } catch { found.add('other'); }
+            try {
+                const ifd1 = ifd(ifd0.next);
+                if (ifd1.list.length) {
+                    const o = num(get(ifd1.list, 0x0201));
+                    const n = num(get(ifd1.list, 0x0202));
+                    if (o > 0 && n > 0 && o + n <= t.length && t[o] === 0xFF && t[o + 1] === 0xD8) {
+                        found.thumb ??= new Blob([t.slice(o, o + n)], { type: 'image/jpeg' });
+                        note(found, 'thumbnail', `A small copy of the photo (${sizeText(n)}) saved inside the file`);
+                    } else note(found, 'thumbnail', 'A small copy of the photo saved inside the file');
+                }
+            } catch { note(found, 'other'); }
         }
+
         if (exifAt) {
-            for (const e of ifd(exifAt).list) {
+            const list = ifd(exifAt).list;
+            const taken = get(list, 0x9003) || get(list, 0x9004);
+            if (taken) {
+                const d = readableDate(str(taken));
+                const zone = str(get(list, 0x9011) || get(list, 0x9010));
+                note(found, 'date', d && `Taken ${d.text}${zone ? ` (UTC${zone.replace('-', '−')})` : ''}`);
+                if (d) stamp(found, 'date', d.stamp);
+            }
+            const lens = [...new Set([str(get(list, 0xA433)), str(get(list, 0xA434))].filter(Boolean))];
+            if (lens.length) note(found, 'camera', `Lens: ${lens.join(' ')}`);
+            const settings = [];
+            const f = num(get(list, 0x829D));
+            if (f > 0) settings.push(`f/${+f.toFixed(1)}`);
+            const x = num(get(list, 0x829A));
+            if (x > 0) settings.push(x >= 1 ? `${+x.toFixed(1)} s` : `1/${Math.round(1 / x)} s`);
+            const iso = num(get(list, 0x8827));
+            if (iso > 0) settings.push(`ISO ${iso}`);
+            const fl = num(get(list, 0x920A));
+            if (fl > 0) settings.push(`${+fl.toFixed(1)} mm`);
+            if (settings.length) note(found, 'camera', `Settings: ${settings.join(', ')}`);
+            note(found, 'camera', lab('Serial number', str(get(list, 0xA431))));
+            note(found, 'camera', lab('Lens serial number', str(get(list, 0xA435))));
+            const maker = get(list, 0x927C);
+            if (maker) note(found, 'camera', `The maker's private notes (${sizeText(maker.count)})`);
+            if (get(list, 0xA430)) note(found, 'notes', lab('Owner name', str(get(list, 0xA430))));
+            if (get(list, 0x9286)) note(found, 'notes', lab('Comment', comment(get(list, 0x9286))));
+            if (get(list, 0xA420)) note(found, 'other', lab('A unique ID for this photo', str(get(list, 0xA420))));
+            for (const e of list) {
                 if (EXIF_KIND.has(e.tag)) found.add(EXIF_KIND.get(e.tag));
                 else if (!EXIF_PLAIN.has(e.tag)) found.add('camera');
             }
         }
-        if (gpsAt && ifd(gpsAt).list.some((e) => e.tag !== 0x0000)) found.add('location');
+
+        if (gpsAt) {
+            const list = ifd(gpsAt).list;
+            if (list.some((e) => e.tag !== 0x0000)) {
+                const ref = (tag) => str(get(list, tag));
+                const dms = (tag) => { const e = get(list, tag); return e ? num(e, 0) + num(e, 1) / 60 + num(e, 2) / 3600 : NaN; };
+                let lat = dms(0x0002);
+                let lon = dms(0x0004);
+                if (/S/i.test(ref(0x0001))) lat = -lat;
+                if (/W/i.test(ref(0x0003))) lon = -lon;
+                const c = coords(lat, lon);
+                note(found, 'location', c ? c.text : 'GPS tags');
+                if (c) stamp(found, 'location', c.stamp);
+                const alt = num(get(list, 0x0006));
+                if (Number.isFinite(alt)) note(found, 'location', `${Math.round(alt)} m ${num(get(list, 0x0005)) === 1 ? 'below' : 'above'} sea level`);
+                const dir = num(get(list, 0x0011));
+                if (Number.isFinite(dir)) note(found, 'location', `Facing ${Math.round(dir)}° (${COMPASS[Math.round((((dir % 360) + 360) % 360) / 45) % 8]})`);
+                const speed = num(get(list, 0x000D));
+                if (speed > 0) note(found, 'location', `Moving at ${+speed.toFixed(1)} ${ref(0x000C) === 'M' ? 'mph' : ref(0x000C) === 'N' ? 'knots' : 'km/h'}`);
+            }
+        }
     } catch {
-        found.add('other');
+        note(found, 'other');
     }
 }
 
-/** XMP is Adobe's XML notes block; sorts what it carries into kinds. Anything else counts as editing history. */
+/** "29,57.066N" (XMP's way of writing GPS) → 29.9511 */
+function xmpGps(s) {
+    const m = /^(\d+),(\d+(?:\.\d+)?)(?:,(\d+(?:\.\d+)?))?([NSEW])$/.exec(s || '');
+    if (!m) return NaN;
+    const v = +m[1] + +m[2] / 60 + (m[3] ? +m[3] / 3600 : 0);
+    return /[SW]/.test(m[4]) ? -v : v;
+}
+
+/** XMP is Adobe's XML notes block: editing history, sometimes GPS, captions, AI labels. */
 function readXmp(s, found) {
     const before = found.size;
-    const make = /tiff:Make(?:="|>)([^"<]{1,40})/.exec(s);
-    if (make) noteSource(found, make[1], (/tiff:Model(?:="|>)([^"<]{1,40})/.exec(s) || [])[1]);
+    const attr = (name) => { const m = new RegExp(`${name}(?:="|>)([^"<]{1,300})`).exec(s); return m ? tidy(decodeXml(m[1])) : ''; };
+    const li = (name) => { const m = new RegExp(`<${name}>[\\s\\S]{0,200}?<rdf:li[^>]*>([^<]{1,300})<`).exec(s); return m ? tidy(decodeXml(m[1])) : attr(name); };
     const hit = (re, kind) => { if (re.test(s)) found.add(kind); };
-    hit(/GPS(Latitude|Longitude|Altitude)|exif:GPS|drone-dji:(Gps|Flight)/i, 'location');
     hit(/tiff:Make|tiff:Model|aux:Lens|aux:SerialNumber|exifEX:Lens|exifEX:BodySerial|exif:ExposureTime|exif:FNumber/, 'camera');
     hit(/xmp:CreateDate|photoshop:DateCreated|exif:DateTimeOriginal|xmp:ModifyDate/, 'date');
-    hit(/c2pa|trainedAlgorithmicMedia|DigitalSourceType/i, 'ai');
-    hit(/MicroVideo|MotionPhoto|Container:Directory|GContainer|hdrgm:/, 'extra');
     hit(/dc:creator|dc:description|dc:title|dc:rights|photoshop:Credit/, 'notes');
     hit(/xmpMM:|stEvt:|xmp:CreatorTool|photoshop:|crs:|lr:/, 'history');
-    if (found.size === before && !found.has('history')) found.add('history');
+
+    const mk = attr('tiff:Make');
+    const md = attr('tiff:Model');
+    if (mk || md) { noteSource(found, mk, md); note(found, 'camera', md.toLowerCase().startsWith(mk.toLowerCase()) ? md : `${mk} ${md}`); }
+    note(found, 'camera', lab('Lens', attr('aux:Lens') || attr('exifEX:LensModel')));
+    note(found, 'camera', lab('Serial number', attr('aux:SerialNumber') || attr('exifEX:BodySerialNumber')));
+
+    const c = coords(xmpGps(attr('exif:GPSLatitude')), xmpGps(attr('exif:GPSLongitude')));
+    if (c) { note(found, 'location', c.text); stamp(found, 'location', c.stamp); }
+    else if (/GPS(Latitude|Longitude|Altitude)|exif:GPS|drone-dji:(Gps|Flight)/i.test(s)) note(found, 'location', 'GPS tags');
+
+    for (const [name, label] of [['exif:DateTimeOriginal', 'Taken'], ['photoshop:DateCreated', 'Taken'], ['xmp:CreateDate', 'Created'], ['xmp:ModifyDate', 'Last changed']]) {
+        const d = readableDate(attr(name));
+        if (d) { note(found, 'date', `${label} ${d.text}`); if (label !== 'Last changed') stamp(found, 'date', d.stamp); }
+    }
+
+    if (/trainedAlgorithmicMedia/i.test(s)) note(found, 'ai', 'Labeled as made with AI');
+    if (/c2pa/i.test(s)) note(found, 'ai', 'A pointer to content credentials (C2PA)');
+    if (/MicroVideo|MotionPhoto/.test(s)) note(found, 'extra', 'Marked as a motion photo, with a short video packed in');
+    if (/hdrgm:|Container:Directory|GContainer/.test(s)) note(found, 'extra', 'A map of extra pictures packed inside');
+
+    note(found, 'notes', lab('Author', li('dc:creator')));
+    note(found, 'notes', lab('Title', li('dc:title')));
+    note(found, 'notes', lab('Caption', li('dc:description')));
+    note(found, 'notes', lab('Copyright', li('dc:rights')));
+
+    const tool = attr('xmp:CreatorTool');
+    if (tool) note(found, 'history', `Made with ${tool}`);
+    const agents = [...new Set([...s.matchAll(/stEvt:softwareAgent(?:="|>)([^"<]{1,80})/g)].map((m) => tidy(decodeXml(m[1]))))];
+    if (agents.length) note(found, 'history', `Edited in ${agents.slice(0, 3).join(', ')}`);
+    const edits = (s.match(/stEvt:action/g) || []).length;
+    if (edits) note(found, 'history', `${edits} ${edits === 1 ? 'edit' : 'edits'} recorded`);
+    if (/crs:|lr:/.test(s)) note(found, 'history', 'Lightroom / Camera Raw edit settings');
+    if (/xmpMM:History/.test(s) && !edits) note(found, 'history', 'A history of saves');
+    if (found.size === before && !found.has('history')) note(found, 'history', 'Editing notes (XMP)');
 }
 
 /* ---------- JPEG ---------- */
@@ -220,34 +474,38 @@ function keepJpegBlock(m, body, found, setOrientation) {
     if (m >= 0xF0 && m <= 0xFD) return true; // JPEG extensions (part of the picture)
     switch (m) {
         case 0xE0: // JFIF: only its optional small preview is personal
-            if ((startsWith(body, 'JFIF\0') && body.length >= 14 && (body[12] || body[13])) || startsWith(body, 'JFXX\0')) found.add('thumbnail');
+            if ((startsWith(body, 'JFIF\0') && body.length >= 14 && (body[12] || body[13])) || startsWith(body, 'JFXX\0')) note(found, 'thumbnail', 'A small copy of the photo in the JFIF header');
             return false;
         case 0xE1:
             if (startsWith(body, 'Exif\0')) readExif(body.subarray(6), found, setOrientation);
-            else if (startsWith(body, 'http://ns.adobe.com/x')) readXmp(latin(body), found);
-            else found.add('other');
+            else if (startsWith(body, 'http://ns.adobe.com/x')) readXmp(utf8.decode(body), found);
+            else note(found, 'other', `Other app data (${sizeText(body.length)})`);
             return false;
         case 0xE2:
             if (startsWith(body, 'ICC_PROFILE\0')) return true; // the color profile keeps colors right
-            found.add(startsWith(body, 'MPF\0') ? 'extra' : 'other');
+            if (startsWith(body, 'MPF\0')) note(found, 'extra', 'An index of extra pictures packed after this one');
+            else note(found, 'other', `Other app data (${sizeText(body.length)})`);
             return false;
         case 0xEE:
             if (startsWith(body, 'Adobe')) return true; // color transform flag, needed for some JPEGs
-            found.add('other');
+            note(found, 'other', `Other app data (${sizeText(body.length)})`);
             return false;
-        case 0xEB: { // APP11: JUMBF boxes, where C2PA content credentials live
-            const s = latin(body.subarray(0, 4096));
-            found.add(/c2pa|jumb/.test(s) ? 'ai' : 'other');
+        case 0xEB: // APP11: JUMBF boxes, where C2PA content credentials live
+            if (/c2pa|jumb/.test(latin(body.subarray(0, 4096)))) note(found, 'ai', c2paLine(body));
+            else note(found, 'other', `Other app data (${sizeText(body.length)})`);
             return false;
-        }
-        case 0xEC: case 0xED: // "Save for Web" and Photoshop/IPTC blocks
-            found.add('history');
+        case 0xEC: // "Save for Web"
+            note(found, 'history', 'Saved with Photoshop\'s Save for Web');
+            return false;
+        case 0xED: // Photoshop / IPTC
+            note(found, 'history', 'A Photoshop block');
+            readIptc(body, found);
             return false;
         case 0xFE: // comment
-            found.add('notes');
+            note(found, 'notes', lab('Comment', utf8.decode(body)));
             return false;
         default:
-            found.add('other');
+            note(found, 'other', `Other app data (${sizeText(body.length)})`);
             return false;
     }
 }
@@ -286,7 +544,7 @@ function cleanJpeg(b, found) {
         if (keepJpegBlock(m, b.subarray(pos + 2, pos + len), found, (o) => { orientation = o; })) parts.push(b.subarray(pos - 2, pos + len));
         pos += len;
     }
-    if (ended && pos < b.length) found.add('extra'); // motion-photo video, HDR layer, leftovers
+    if (ended && pos < b.length) note(found, 'extra', trailerLine(b.subarray(pos), false)); // motion-photo video, HDR layer, leftovers
     if (!ended) parts.push(new Uint8Array([0xFF, 0xD9])); // a cut-short file still gets a proper end
     if (orientation > 1 && orientation <= 8) parts.splice(1, 0, orientationApp1(orientation));
     return concat(parts);
@@ -311,15 +569,29 @@ function readPngText(type, data, found) {
     let k = 0;
     while (k < data.length && k < 80 && data[k] !== 0) k++;
     const word = ascii(data, 0, k);
-    if (word === 'XML:com.adobe.xmp') {
-        if (type === 'iTXt' && data[k + 1] === 0) readXmp(latin(data.subarray(k)), found);
-        else found.add('history');
-    } else if (PNG_AI_WORDS.test(word)) found.add('ai');
-    else if (word === 'Comment' && /steps|sampler|prompt|seed/i.test(latin(data.subarray(k, k + 4096)))) found.add('ai');
-    else if (word === 'Creation Time') found.add('date');
-    else if (word === 'Software') found.add('history');
-    else if (/^Raw profile type/i.test(word)) found.add('other');
-    else found.add('notes');
+    let text = '';
+    if (type === 'tEXt') text = latin(data.subarray(k + 1));
+    else if (type === 'iTXt' && data[k + 1] === 0) {
+        let p = k + 3;
+        while (p < data.length && data[p] !== 0) p++;
+        p++;
+        while (p < data.length && data[p] !== 0) p++;
+        text = utf8.decode(data.subarray(p + 1));
+    }
+    if (word === 'XML:com.adobe.xmp') { if (text) readXmp(text, found); else note(found, 'history', 'Editing notes (XMP), compressed'); return; }
+    if (/^parameters$/i.test(word)) {
+        note(found, 'ai', text ? `Prompt: ${text.split(/\n/)[0]}` : 'An AI prompt');
+        const steps = /Steps: [^\n]{0,120}/.exec(text);
+        if (steps) note(found, 'ai', `AI settings: ${steps[0]}`);
+        return;
+    }
+    if (/^(prompt|workflow)$/i.test(word)) { note(found, 'ai', `A ComfyUI ${word.toLowerCase()} saved inside (${sizeText(data.length)})`); return; }
+    if (PNG_AI_WORDS.test(word)) { note(found, 'ai', text ? `${word}: ${text}` : word); return; }
+    if (word === 'Comment' && /steps|sampler|prompt|seed/i.test(text)) { note(found, 'ai', `AI settings: ${text}`); return; }
+    if (word === 'Creation Time') { const d = readableDate(text); note(found, 'date', `Created ${d ? d.text : text}`); return; }
+    if (word === 'Software') { note(found, 'history', `Made with ${text}`); return; }
+    if (/^Raw profile type/i.test(word)) { note(found, 'other', `Hidden ${word.replace(/^Raw profile type /i, '').toUpperCase()} data`); return; }
+    note(found, 'notes', text ? `${word}: ${text}` : word);
 }
 
 function cleanPng(b, found) {
@@ -342,14 +614,16 @@ function cleanPng(b, found) {
             readExif(startsWith(data, 'Exif\0') ? data.subarray(6) : data, found, (o) => { orientation = o; });
         } else if (type === 'tEXt' || type === 'zTXt' || type === 'iTXt') {
             readPngText(type, data, found);
-        } else if (type === 'tIME') found.add('date');
-        else if (type === 'caBX') found.add('ai');
-        else if (type !== 'iDOT') found.add('other'); // iDOT is Apple's decoding hint: nothing personal
+        } else if (type === 'tIME' && len === 7) {
+            const d = readableDate(`${u16be(data, 0)}:${String(data[2]).padStart(2, '0')}:${String(data[3]).padStart(2, '0')} ${String(data[4]).padStart(2, '0')}:${String(data[5]).padStart(2, '0')}:${String(data[6]).padStart(2, '0')}`);
+            note(found, 'date', d && `Last changed ${d.text}`);
+        } else if (type === 'caBX') note(found, 'ai', c2paLine(data));
+        else if (type !== 'iDOT') note(found, 'other', `Other app data (${sizeText(len)})`); // iDOT is Apple's decoding hint: nothing personal
         pos = end;
         if (type === 'IEND') { ended = true; break; }
     }
     if (!ended) throw new Error('broken png');
-    if (pos < b.length) found.add('extra'); // bytes after the end, like a cropped screenshot's old tail
+    if (pos < b.length) note(found, 'extra', trailerLine(b.subarray(pos), true)); // bytes after the end, like a cropped screenshot's old tail
     if (orientation > 1 && orientation <= 8) {
         const tiff = new Uint8Array([0x4D, 0x4D, 0x00, 0x2A, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, orientation, 0, 0, 0, 0, 0, 0]);
         parts.splice(afterHeader, 0, pngChunk('eXIf', tiff));
@@ -376,12 +650,12 @@ function cleanWebp(b, found) {
             if (type === 'VP8X') chunk[8] &= ~0x0C; // the header no longer promises EXIF or XMP
             parts.push(chunk);
         } else if (type === 'EXIF') readExif(startsWith(data, 'Exif\0') ? data.subarray(6) : data, found);
-        else if (type === 'XMP ') readXmp(latin(data), found);
-        else if (type === 'C2PA') found.add('ai');
-        else found.add('other');
+        else if (type === 'XMP ') readXmp(utf8.decode(data), found);
+        else if (type === 'C2PA') note(found, 'ai', c2paLine(data));
+        else note(found, 'other', `Other app data (${sizeText(len)})`);
         pos += 8 + len + (len & 1);
     }
-    if (b.length > 8 + u32le(b, 4)) found.add('extra');
+    if (b.length > 8 + u32le(b, 4)) note(found, 'extra', trailerLine(b.subarray(8 + u32le(b, 4)), false));
     const body = concat(parts);
     const out = new Uint8Array(12 + body.length);
     out.set(b.subarray(0, 12));
@@ -407,7 +681,50 @@ function boxAt(b, p, end) {
     return { type: ascii(b, p + 4, 4), size, head };
 }
 
-/** Sorts the contents of a metadata box into kinds. */
+/** Apple's video tags: a "keys" list and an "ilst" of values in the same order. */
+function appleKeys(b) {
+    const out = {};
+    const find = (tag) => { for (let i = 4; i + 4 <= b.length; i++) if (b[i] === tag.charCodeAt(0) && ascii(b, i, 4) === tag) return i; return -1; };
+    const ki = find('keys');
+    const ii = find('ilst');
+    if (ki < 4 || ii < 4) return out;
+    const keysEnd = Math.min(b.length, ki - 4 + u32be(b, ki - 4));
+    // keys: size, "keys", version + flags, how many, then each [size]["mdta"][name]
+    const count = u32be(b, ki + 8);
+    let p = ki + 12;
+    const names = [];
+    for (let i = 0; i < count && p + 8 <= keysEnd; i++) {
+        const sz = u32be(b, p);
+        if (sz < 8) break;
+        names.push(ascii(b, p + 8, sz - 8));
+        p += sz;
+    }
+    const ilstEnd = Math.min(b.length, ii - 4 + u32be(b, ii - 4));
+    p = ii + 4;
+    while (p + 16 <= ilstEnd) {
+        const sz = u32be(b, p);
+        if (sz < 8) break;
+        const idx = u32be(b, p + 4);
+        const d = p + 8;
+        if (ascii(b, d + 4, 4) === 'data' && names[idx - 1]) out[names[idx - 1]] = tidy(utf8.decode(b.subarray(d + 16, Math.min(d + u32be(b, d), p + sz))));
+        p += sz;
+    }
+    return out;
+}
+
+/** A QuickTime-style text tag (©mak, ©xyz…): either length + language + text, or a "data" box. */
+function videoText(b, tag) {
+    for (let i = 4; i + 8 <= b.length; i++) {
+        if (b[i] !== tag.charCodeAt(0) || ascii(b, i, 4) !== tag) continue;
+        const end = Math.min(b.length, i - 4 + u32be(b, i - 4));
+        if (ascii(b, i + 8, 4) === 'data') return tidy(utf8.decode(b.subarray(i + 20, end)));
+        const len = u16be(b, i + 4);
+        if (len > 0 && i + 8 + len <= b.length) return tidy(utf8.decode(b.subarray(i + 8, i + 8 + len)));
+    }
+    return '';
+}
+
+/** Sorts the contents of a metadata box into kinds, with the real values. */
 function readVideoNotes(bytes, found) {
     let any = false;
     for (let i = 0; i < bytes.length; i++) if (bytes[i]) { any = true; break; }
@@ -420,9 +737,46 @@ function readVideoNotes(bytes, found) {
     if (/\xA9mak|\xA9mod|\xA9swr|quicktime\.make|quicktime\.model|quicktime\.software|smta/.test(s)) found.add('camera');
     if (/quicktime\.creationdate|\xA9day|yrrc/.test(s)) found.add('date');
     if (/\xA9nam|\xA9cmt|\xA9des|\xA9ART|auth|titl|dscp/.test(s)) found.add('notes');
-    if (/xmpmeta|<rdf:/.test(s)) readXmp(s, found);
-    if (/c2pa|jumb/.test(s)) found.add('ai');
-    if (found.size === before) found.add('other');
+    if (/xmpmeta|<rdf:/.test(s)) readXmp(utf8.decode(bytes), found);
+    if (/c2pa|jumb/.test(s)) note(found, 'ai', c2paLine(bytes));
+
+    const keys = appleKeys(bytes);
+    const place = iso6709(keys['com.apple.quicktime.location.ISO6709'] || videoText(bytes, '\xA9xyz'));
+    if (place && place.c) {
+        note(found, 'location', place.c.text);
+        stamp(found, 'location', place.c.stamp);
+        if (place.alt !== null && place.alt !== 0) note(found, 'location', `${Math.round(Math.abs(place.alt))} m ${place.alt < 0 ? 'below' : 'above'} sea level`);
+    }
+    if (!place || !place.c) {
+        // 3GPP "loci": version, language, a place name, role, then longitude / latitude / altitude in 16.16 fixed point
+        for (let i = 4; i + 24 <= bytes.length; i++) {
+            if (bytes[i] !== 0x6C || ascii(bytes, i, 4) !== 'loci') continue;
+            let p = i + 10;
+            const nameStart = p;
+            while (p < bytes.length && bytes[p] !== 0) p++;
+            const placeName = tidy(utf8.decode(bytes.subarray(nameStart, p)));
+            p += 2;
+            if (p + 12 > bytes.length) break;
+            const fixed = (o) => (((bytes[o] << 24) | (bytes[o + 1] << 16) | (bytes[o + 2] << 8) | bytes[o + 3]) | 0) / 65536;
+            const c = coords(fixed(p + 4), fixed(p));
+            if (c) { note(found, 'location', c.text); stamp(found, 'location', c.stamp); }
+            note(found, 'location', lab('Place name', placeName));
+            break;
+        }
+    }
+    const make = keys['com.apple.quicktime.make'] || videoText(bytes, '\xA9mak');
+    const model = keys['com.apple.quicktime.model'] || videoText(bytes, '\xA9mod');
+    if (make || model) { note(found, 'camera', model.toLowerCase().startsWith(make.toLowerCase()) ? model : `${make} ${model}`); stamp(found, 'camera', stampModel(model || make)); }
+    note(found, 'camera', lab('Software', keys['com.apple.quicktime.software'] || videoText(bytes, '\xA9swr')));
+    if (keys['com.android.version']) note(found, 'camera', `Android ${keys['com.android.version']}`);
+    const made = readableDate(keys['com.apple.quicktime.creationdate'] || videoText(bytes, '\xA9day'));
+    if (made) { note(found, 'date', `Recorded ${made.text}`); stamp(found, 'date', made.stamp); }
+    const tool = videoText(bytes, '\xA9too');
+    if (tool) note(found, 'history', `Made with ${tool}`);
+    note(found, 'notes', lab('Title', keys['com.apple.quicktime.title'] || videoText(bytes, '\xA9nam')));
+    note(found, 'notes', lab('Comment', keys['com.apple.quicktime.comment'] || videoText(bytes, '\xA9cmt')));
+    note(found, 'notes', lab('Author', keys['com.apple.quicktime.author'] || videoText(bytes, '\xA9ART')));
+    if (found.size === before) note(found, 'other', `Other app data (${sizeText(bytes.length)})`);
 }
 
 /** Renames a box to "free" and fills it with zeros, keeping its size so nothing after it moves. */
@@ -432,12 +786,24 @@ function blankBox(b, p, box) {
 }
 
 /** Zeroes the created/modified times in mvhd, tkhd and mdhd. */
-function zeroTimes(b, at, found) {
+function zeroTimes(b, at, found, movie = false) {
     const v1 = b[at] === 1;
     const from = at + 4;
     const to = from + (v1 ? 16 : 8);
     for (let i = from; i < to && i < b.length; i++) {
-        if (b[i]) { found.add('date'); b.fill(0, from, Math.min(to, b.length)); break; }
+        if (!b[i]) continue;
+        if (movie) {
+            // seconds since 1904, in UTC
+            const secs = v1 ? u32be(b, from) * 2 ** 32 + u32be(b, from + 4) : u32be(b, from);
+            const when = new Date((secs - 2082844800) * 1000);
+            if (secs > 2082844800 && !Number.isNaN(when.getTime())) {
+                const d = readableDate(when.toISOString());
+                if (d) { note(found, 'date', `Recorded ${d.text} (UTC)`); stamp(found, 'date', d.stamp); }
+            }
+        }
+        found.add('date');
+        b.fill(0, from, Math.min(to, b.length));
+        break;
     }
 }
 
@@ -448,7 +814,7 @@ function walkMoov(b, start, end, depth, found, leftover) {
         const box = boxAt(b, p, end);
         if (!box) break;
         const t = box.type;
-        if (t === 'mvhd' || t === 'tkhd' || t === 'mdhd') zeroTimes(b, p + box.head, found);
+        if (t === 'mvhd' || t === 'tkhd' || t === 'mdhd') zeroTimes(b, p + box.head, found, t === 'mvhd');
         else if (t === 'udta' || t === 'meta' || t === 'XMP_'
             || (t === 'uuid' && (depth === 0 || XMP_UUID.every((v, i) => b[p + box.head + i] === v)))) {
             readVideoNotes(b.subarray(p + box.head, p + box.size), found);
@@ -535,9 +901,10 @@ export async function cleanFile(file, name = '') {
     } catch {
         return { ok: false, format, reason: 'broken' };
     }
-    if (DATE_IN_NAME.test(name)) removed.add('name');
+    if (DATE_IN_NAME.test(name)) note(removed, 'name', name);
     const order = (set) => KIND_ORDER.filter((k) => set.has(k));
-    return { ok: true, format, blob, ext: info.ext, type: info.type, video: !!info.video, removed: order(removed), leftover: order(leftover), source: removed.source || null };
+    return { ok: true, format, blob, ext: info.ext, type: info.type, video: !!info.video, removed: order(removed), leftover: order(leftover), source: removed.source || null,
+        details: removed.details || {}, stamps: removed.stamps || {}, thumb: removed.thumb || null };
 }
 
 const CLEANERS = { jpeg: cleanJpeg, png: cleanPng, webp: cleanWebp };

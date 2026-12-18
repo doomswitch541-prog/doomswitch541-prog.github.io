@@ -71,7 +71,7 @@ function show(id) {
 
 function reset() {
     clearTimeout(finishTimer);
-    for (const it of items) if (it.url) URL.revokeObjectURL(it.url);
+    for (const it of items) { if (it.url) URL.revokeObjectURL(it.url); if (it.thumbUrl) URL.revokeObjectURL(it.thumbUrl); }
     items = [];
     usedNames = new Set();
     $('saved').textContent = '';
@@ -118,7 +118,7 @@ async function processFiles(list, sample = false) {
         const r = await cleanFile(f, f.name || '');
         if (r.ok) {
             const file = new File([r.blob], plainName(r.ext), { type: r.type, lastModified: Date.now() });
-            items.push({ ...r, file, url: URL.createObjectURL(file) });
+            items.push({ ...r, file, url: URL.createObjectURL(file), thumbUrl: r.thumb ? URL.createObjectURL(r.thumb) : '' });
         } else {
             items.push({ ok: false, reason: r.reason });
         }
@@ -184,16 +184,36 @@ function render() {
         ? plural(good.length, 'Removed from the clean copy:', 'Removed from the clean copies:')
         : plural(good.length, 'Hidden inside it:', 'Hidden inside them:');
     $('checks-lead').hidden = !kinds.length;
+    // each row: what kind it is, then the real values read out of the file (as text, never as markup)
     $('checks').replaceChildren(...kinds.map((k, i) => {
         const li = document.createElement('li');
         li.style.setProperty('--i', i);
         li.innerHTML = tickIcon();
+        const box = document.createElement('div');
+        box.className = 'row-text';
         const label = document.createElement('span');
+        label.className = 'row-label';
         label.textContent = LABELS[k];
-        li.append(label);
+        box.append(label);
+        const values = one ? (good[0].details[k] || []) : [`In ${good.filter((g) => g.removed.includes(k)).length} of ${good.length} ${what}`];
+        for (const v of values) {
+            const line = document.createElement('span');
+            line.className = 'row-value';
+            line.textContent = v;
+            box.append(line);
+        }
+        if (one && k === 'thumbnail' && good[0].thumbUrl) {
+            const img = document.createElement('img');
+            img.className = 'row-thumb';
+            img.src = good[0].thumbUrl;
+            img.alt = 'The small copy that was hidden inside the file';
+            box.append(img);
+        }
+        li.append(box);
         return li;
     }));
     $('checks').hidden = !kinds.length;
+    $('privacy-note').hidden = !kinds.length;
 
     $('same').textContent = good.some((i) => i.edited)
         ? 'Edited photos are saved fresh at high quality.'
@@ -267,7 +287,7 @@ function shot(it, one) {
                 const s = document.createElement('span');
                 s.className = 'stamp';
                 s.style.setProperty('--i', i);
-                s.textContent = k === 'camera' && it.source === 'camera' ? 'CAMERA MODEL' : STAMPS[k];
+                s.textContent = (it.stamps && it.stamps[k]) || (k === 'camera' && it.source === 'camera' ? 'CAMERA MODEL' : STAMPS[k]);
                 stamps.append(s);
             });
             fig.append(stamps);
