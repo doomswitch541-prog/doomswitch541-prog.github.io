@@ -23,7 +23,7 @@ export function startTour() {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'tour-dot';
-        b.setAttribute('aria-label', `Card ${i + 1} of ${cards.length}: ${card.querySelector('h2').textContent}`);
+        b.setAttribute('aria-label', `Card ${i + 1} of ${cards.length}: ${card.querySelector('h3').textContent}`);
         b.addEventListener('click', () => go(i));
         dots.append(b);
         return b;
