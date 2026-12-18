@@ -35,6 +35,9 @@ const SiteNavigation = {
             ['/tbp/lahey', 'The Liquor Weather Report'],
             ['/tbp/rickyisms', 'Rickyisms'],
         ]},
+        { label: 'Tools', links: [
+            ['/scrub/', 'Photo Scrubber'],
+        ]},
     ],
 
     init() {

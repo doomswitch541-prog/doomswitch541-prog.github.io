@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Help — Photo Scrubber</title>
+    <meta name="description" content="What Photo Scrubber removes, who can see what, and how to save your clean copy.">
+    <meta name="theme-color" content="#ebeae6" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="RG HQ">
+    <meta property="og:title" content="Help — Photo Scrubber">
+    <meta property="og:description" content="What Photo Scrubber removes, who can see what, and how to save your clean copy.">
+    <meta property="og:url" content="https://doomswitch541-prog.github.io/scrub/help/">
+    <meta property="og:image" content="https://doomswitch541-prog.github.io/assets/og/scrub.jpg?v=20261218">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://doomswitch541-prog.github.io/assets/og/scrub.jpg?v=20261218">
+    <link rel="manifest" href="/scrub/manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="32x32" href="/scrub/icons/scrub-32.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/scrub/icons/scrub-180.png">
+    <link rel="preload" href="/scrub/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/scrub/scrub.css">
+</head>
+<body class="help">
+    <main>
+        <a class="back" href="/scrub/">← Photo Scrubber</a>
+
+        <h1>Help</h1>
+        <p class="intro">Photo Scrubber removes the hidden info that phones and apps put inside photos and videos. Here's exactly what it does, and what it doesn't.</p>
+
+        <h2 id="who">Who sees what</h2>
+        <dl class="who">
+            <dt>Your photos</dt>
+            <dd>Never leave your phone or computer. They're cleaned right inside your browser. Nothing is uploaded, ever.</dd>
+            <dt>The person who made this page</dt>
+            <dd>Can't see your photos, and can't see who visits. This site is hosted on GitHub Pages, which only hands out the page's files: there's no server here, no uploads, no visitor logs, no analytics and no cookies.</dd>
+            <dt>GitHub, the host</dt>
+            <dd>Keeps the basic logs every website host keeps, like that the page was loaded. It never gets a photo, because no photo is ever sent.</dd>
+        </dl>
+        <p class="note">Try it: once the page is open, turn on airplane mode. It still works, because nothing here needs the internet. The page also blocks itself from connecting anywhere, so even a mistake in it couldn't send a photo out.</p>
+        <p class="note">The code is public, so anyone can read every line: <a href="https://github.com/doomswitch541-prog/doomswitch541-prog.github.io/tree/main/scrub">github.com/doomswitch541-prog/doomswitch541-prog.github.io/tree/main/scrub</a></p>
+
+        <h2 id="removes">What it removes</h2>
+        <dl>
+            <dt>Where it was taken</dt>
+            <dd>The GPS location, accurate to a few meters.</dd>
+            <dt>When it was taken</dt>
+            <dd>The date and time, down to the second.</dd>
+            <dt>Which phone or camera took it</dt>
+            <dd>Make, model, lens, settings, and sometimes a serial number.</dd>
+            <dt>A hidden small copy of the photo</dt>
+            <dd>Some phones and editors keep a tiny preview inside the file, and it can show the photo from before it was cropped.</dd>
+            <dt>Hidden extras tacked on the end</dt>
+            <dd>Like the short video inside a motion photo, or the leftovers of an old crop.</dd>
+            <dt>AI labels and prompts</dt>
+            <dd>The prompt text some AI image tools save inside pictures, and "made with AI" credentials.</dd>
+            <dt>Editing history</dt>
+            <dd>Which apps edited it, and when.</dd>
+            <dt>Hidden text notes</dt>
+            <dd>Comments, captions and author names.</dd>
+            <dt>The date in the file name</dt>
+            <dd>Clean copies get a plain name like IMG_4821.jpg.</dd>
+        </dl>
+        <p class="note">What stays: the picture itself, exactly as it was, and its colors. Photos stay right side up.</p>
+
+        <h2 id="saving">Saving your clean copy</h2>
+        <dl>
+            <dt>iPhone</dt>
+            <dd>Tap Save to Photos, then Save Image. The clean copy goes into Photos. Pressing and holding the photo, then Save to Photos, works too.</dd>
+            <dt>Android</dt>
+            <dd>Tap Save. It goes to your Downloads, and shows up in your gallery's Download album. Tap Send to share it straight to an app.</dd>
+            <dt>Computer</dt>
+            <dd>Click Download. It goes to your Downloads folder. You can also drop photos anywhere on the page, or paste one.</dd>
+        </dl>
+        <p class="note">Your original is never changed or deleted: websites can't touch the photos on your phone. Delete the original yourself if you only want to keep the clean one.</p>
+
+        <h2 id="editing">Editing</h2>
+        <p>Tap Edit on a photo to crop it, rotate it or cover something. Cover paints solid black (or an emoji) over names, faces, plates and house numbers. What's under it is gone from the file, not blurred. Blurred or pixelated cover-ups can sometimes be undone; solid ones can't.</p>
+        <p>On a screenshot, Crop has a button that cuts off the top bar with the time, battery and notifications.</p>
+        <p class="note">An edited photo is saved fresh at high quality. Very large photos are saved at 12 megapixels when edited. Photos you don't edit keep their exact picture data.</p>
+
+        <h2 id="cant">What it can't do</h2>
+        <ul>
+            <li>It can't reach photos you already posted or sent.</li>
+            <li>It can't remove what's visible in the picture, like a street sign or a reflection, unless you cover it.</li>
+            <li>Facebook and Instagram already remove hidden info when you post. This matters most for photos you email, send as files, share through cloud links, or post on forums.</li>
+            <li>Motion photos come out as a regular photo, and HDR photos as a regular (non-HDR) photo.</li>
+            <li>HEIC photos copied to a computer aren't supported yet. On iPhone, photos picked here come in as JPEG automatically.</li>
+            <li>Videos from GoPros and some drones keep their GPS track inside the video itself. The page tells you when it finds one.</li>
+            <li>Live Photos come out as the still photo.</li>
+        </ul>
+
+        <h2 id="questions">Questions</h2>
+        <dl>
+            <dt>Why is my clean photo at the top of my gallery?</dt>
+            <dd>The date it was taken is one of the things removed, so your gallery files the clean copy under today.</dd>
+            <dt>Did it change my original?</dt>
+            <dd>No. It makes a copy.</dd>
+            <dt>Is the quality worse?</dt>
+            <dd>No. Unless you edit it, the picture data is exactly the same.</dd>
+            <dt>Why does it say "Already clean"?</dt>
+            <dd>Screenshots and pictures saved from social media usually have nothing hidden.</dd>
+            <dt>Does it work offline?</dt>
+            <dd>Yes. After the first visit it works with no connection at all.</dd>
+        </dl>
+
+        <h2 id="install">Install it</h2>
+        <dl>
+            <dt>iPhone</dt>
+            <dd>Open this page in Safari, tap Share, then Add to Home Screen.</dd>
+            <dt>Android</dt>
+            <dd>Open this page in Chrome, tap ⋮, then Install app or Add to Home screen. After that, Photo Scrubber shows up when you share photos from your gallery: share, pick Scrubber, then Save.</dd>
+        </dl>
+
+        <footer class="foot">
+            <a href="/scrub/">Photo Scrubber</a>
+            <a href="/">RG HQ</a>
+        </footer>
+    </main>
+</body>
+</html>
