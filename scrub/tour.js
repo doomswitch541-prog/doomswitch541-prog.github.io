@@ -57,6 +57,16 @@ export function startTour() {
         if (e.key === 'ArrowRight') { e.preventDefault(); go(current + 1); }
         else if (e.key === 'ArrowLeft') { e.preventDefault(); go(current - 1); }
     });
-    addEventListener('resize', update);
+    // the arrows ride the photo's sides, centered on it at any width
+    const stage = track.parentElement;
+    function placeArrows() {
+        const photo = cards[0].querySelector('.card-photo');
+        if (!photo) return;
+        const top = photo.getBoundingClientRect().top - stage.getBoundingClientRect().top + photo.offsetHeight / 2 - prev.offsetHeight / 2;
+        stage.style.setProperty('--arrow-top', `${Math.round(top)}px`);
+    }
+
+    addEventListener('resize', () => { update(); placeArrows(); });
     update();
+    placeArrows();
 }

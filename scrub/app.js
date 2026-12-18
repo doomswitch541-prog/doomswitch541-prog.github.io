@@ -1,6 +1,8 @@
 /* Photo Scrubber: the screens.
-   Pick photos → each one is cleaned right here in the browser → save or send the clean copies.
-   Nothing is uploaded anywhere: the page's own rules (connect-src 'none') block every connection. */
+   Pick photos → see what's hidden in them (and crop, rotate or cover first if you like)
+   → Clean: the hidden info comes off, one kind at a time → save or send the clean copies.
+   Everything happens right here in the browser. Nothing is uploaded anywhere:
+   the page's own rules (connect-src 'none') block every connection. */
 
 import { cleanFile } from './clean.js';
 import { openEditor } from './editor.js';
@@ -19,12 +21,31 @@ const LABELS = {
     name: 'The date in the file name',
 };
 
+/* The orange date-stamp words drawn on the photo, one per kind it found. */
+const STAMPS = {
+    location: 'LOCATION',
+    date: 'DATE & TIME',
+    camera: 'PHONE MODEL',
+    thumbnail: 'HIDDEN COPY',
+    extra: 'EXTRAS',
+    ai: 'AI LABEL',
+    history: 'EDIT HISTORY',
+    notes: 'NOTES',
+    other: 'APP DATA',
+    name: 'DATED NAME',
+};
+
+const SOURCES = { iphone: 'an iPhone', ipad: 'an iPad', android: 'an Android phone', camera: 'a camera' };
+
 const REASONS = {
     heif: "HEIC photos can't be cleaned here yet.",
     gif: "GIFs can't be cleaned here yet.",
     unknown: "this kind of file can't be cleaned here.",
     broken: 'it looks damaged, so it was left alone.',
 };
+
+const STEP = 170; // ms between one kind coming off and the next
+const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 const ua = navigator.userAgent;
 const IOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
@@ -36,6 +57,8 @@ const screens = ['home', 'working', 'results'];
 let items = [];
 let usedNames = new Set();
 let fromSample = false;
+let phase = 'found'; // found → cleaning → clean
+let finishTimer = 0;
 
 /* ---------- screens ---------- */
 
@@ -47,6 +70,7 @@ function show(id) {
 }
 
 function reset() {
+    clearTimeout(finishTimer);
     for (const it of items) if (it.url) URL.revokeObjectURL(it.url);
     items = [];
     usedNames = new Set();
@@ -65,7 +89,22 @@ function plainName(ext) {
     return n;
 }
 
-/* ---------- cleaning ---------- */
+const plural = (n, one, many) => (n === 1 ? one : many);
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+
+function noun(list) {
+    const videos = list.filter((i) => i.video).length;
+    if (videos === list.length) return plural(list.length, 'video', 'videos');
+    if (videos === 0) return plural(list.length, 'photo', 'photos');
+    return 'files';
+}
+
+function joinWords(list) {
+    if (list.length < 2) return list[0] || '';
+    return list.slice(0, -1).join(', ') + ' and ' + list.at(-1);
+}
+
+/* ---------- reading the files ---------- */
 
 async function processFiles(list, sample = false) {
     const files = [...list].filter(Boolean);
@@ -74,7 +113,7 @@ async function processFiles(list, sample = false) {
     fromSample = sample;
     show('working');
     for (let i = 0; i < files.length; i++) {
-        $('working-text').textContent = files.length > 1 ? `Cleaning ${i + 1} of ${files.length}…` : 'Cleaning…';
+        $('working-text').textContent = files.length > 1 ? `Reading ${i + 1} of ${files.length}…` : 'Reading…';
         const f = files[i];
         const r = await cleanFile(f, f.name || '');
         if (r.ok) {
@@ -84,97 +123,82 @@ async function processFiles(list, sample = false) {
             items.push({ ok: false, reason: r.reason });
         }
     }
-    renderResults();
+    const anything = items.some((i) => i.ok && i.removed.length);
+    phase = anything ? 'found' : 'clean';
+    render();
     show('results');
 }
 
-/* ---------- results ---------- */
+/* ---------- the found / clean screen ---------- */
 
-function plural(n, one, many) { return n === 1 ? one : many; }
-
-function noun(list) {
-    const videos = list.filter((i) => i.video).length;
-    if (videos === list.length) return plural(list.length, 'video', 'videos');
-    if (videos === 0) return plural(list.length, 'photo', 'photos');
-    return 'files';
+function tickIcon() {
+    return '<span class="tick" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m7.4 12.4 3.1 3.1 6.1-6.6"/></svg></span>';
 }
 
-function renderResults() {
+function render() {
+    const results = $('results');
     const good = items.filter((i) => i.ok);
     const bad = items.filter((i) => !i.ok);
     const removed = new Set(good.flatMap((i) => i.removed));
     const kinds = Object.keys(LABELS).filter((k) => removed.has(k));
     const what = noun(good);
+    const one = good.length === 1;
+    const clean = phase !== 'found';
+    const done = phase === 'clean';
+    results.dataset.phase = phase;
+    results.style.setProperty('--n', kinds.length);
 
+    // title
     let title;
-    let sub;
-    if (!good.length) {
-        title = bad.length === 1 ? "Couldn't clean this one" : "Couldn't clean these";
-        sub = '';
-    } else if (!kinds.length) {
-        title = 'Already clean ✓';
-        sub = `Nothing hidden was found in ${good.length === 1 ? 'this ' + what : 'these ' + what}. Saving still gives a copy with a plain name.`;
-    } else {
-        title = good.length === 1 ? `${what[0].toUpperCase() + what.slice(1)} cleaned` : `${good.length} ${what} cleaned`;
-        sub = '';
-    }
-    if (fromSample) sub = 'This sample photo was loaded with made-up hidden info, the kind phones really add.';
+    if (!good.length) title = bad.length === 1 ? "Couldn't clean this one" : "Couldn't clean these";
+    else if (!kinds.length) title = 'Already clean ✓';
+    else if (!clean) title = one ? `Found in this ${what}` : `Found in ${good.length} ${what}`;
+    else if (!done) title = 'Cleaning…';
+    else title = one ? `${cap(what)} cleaned` : `${good.length} ${what} cleaned`;
     $('r-title').textContent = title;
+
+    const sub = fromSample ? 'This sample photo was loaded with made-up hidden info, the kind phones really add.'
+        : !kinds.length && good.length ? `Nothing hidden was found. Saving still gives ${plural(good.length, 'a copy', 'copies')} with a plain name.` : '';
     $('r-sub').textContent = sub;
     $('r-sub').hidden = !sub;
-    $('checks-lead').textContent = plural(good.length, 'Removed from the clean copy:', 'Removed from the clean copies:');
-    $('checks-lead').hidden = !kinds.length;
 
-    // the clean copies
+    // where it came from: iPhone, Android phone or camera, from the photo's own tags
+    const sources = [...new Set(good.map((i) => i.source).filter(Boolean))].map((s) => SOURCES[s]);
+    let sourceText = '';
+    if (sources.length && !done) sourceText = `From ${joinWords(sources)}`;
+    else if (sources.length && kinds.includes('camera')) sourceText = `Nothing in the clean ${plural(good.length, 'copy', 'copies')} says it came from ${joinWords(sources)}.`;
+    $('source-text').textContent = sourceText;
+    $('source').hidden = !sourceText;
+
+    // the photos, wearing their stamps until they're cleaned
     const shots = $('shots');
     shots.replaceChildren();
-    shots.className = 'shots ' + (good.length === 1 ? 'one' : 'many');
-    for (const it of good) {
-        const fig = document.createElement('figure');
-        fig.className = 'shot';
-        let media;
-        if (it.video) {
-            media = document.createElement('video');
-            media.muted = true;
-            media.playsInline = true;
-            media.preload = 'auto';
-            media.controls = good.length === 1;
-            // step a hair past the start so the first frame shows, not a black box
-            media.addEventListener('loadedmetadata', () => { media.currentTime = Math.min(0.1, (media.duration || 1) / 2); }, { once: true });
-            media.src = it.url;
-            const chip = document.createElement('span');
-            chip.className = 'vid-chip';
-            chip.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Video';
-            fig.append(chip);
-        } else {
-            media = document.createElement('img');
-            media.src = it.url;
-            media.alt = good.length === 1 ? 'The clean copy' : 'A clean copy';
-        }
-        fig.append(media);
-        if (!it.video) {
-            const edit = document.createElement('button');
-            edit.type = 'button';
-            edit.className = 'edit-chip';
-            edit.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit';
-            edit.setAttribute('aria-label', 'Edit this photo: crop, rotate or cover something');
-            edit.addEventListener('click', () => editItem(it));
-            fig.append(edit);
-        }
-        shots.append(fig);
-    }
+    shots.className = 'shots ' + (one ? 'one' : 'many');
+    for (const it of good) shots.append(shot(it, one));
 
-    // what came out
-    const checks = $('checks');
-    checks.replaceChildren(...kinds.map((k) => {
+    // tools: edit before cleaning, and after
+    $('tools').hidden = !(one && !good[0].video);
+
+    // the list: found (amber rings), then ticked
+    $('checks-lead').textContent = !kinds.length ? '' : done
+        ? plural(good.length, 'Removed from the clean copy:', 'Removed from the clean copies:')
+        : plural(good.length, 'Hidden inside it:', 'Hidden inside them:');
+    $('checks-lead').hidden = !kinds.length;
+    $('checks').replaceChildren(...kinds.map((k, i) => {
         const li = document.createElement('li');
-        li.textContent = LABELS[k];
+        li.style.setProperty('--i', i);
+        li.innerHTML = tickIcon();
+        const label = document.createElement('span');
+        label.textContent = LABELS[k];
+        li.append(label);
         return li;
     }));
-    $('same').textContent = !good.length ? '' : good.some((i) => i.edited)
+    $('checks').hidden = !kinds.length;
+
+    $('same').textContent = good.some((i) => i.edited)
         ? 'Edited photos are saved fresh at high quality.'
         : plural(good.length, 'Same quality as the original.', 'Same quality as the originals.');
-    $('same').hidden = !good.length;
+    $('same').hidden = !(phase === 'clean' && good.length);
 
     // anything that couldn't be cleaned, said plainly
     const problems = [];
@@ -184,34 +208,127 @@ function renderResults() {
     }
     for (const reason of new Set(bad.map((b) => b.reason))) {
         const n = bad.filter((b) => b.reason === reason).length;
-        const msg = REASONS[reason] || REASONS.unknown;
-        problems.push(`${n === 1 ? 'One file' : n + ' files'} couldn't be cleaned: ${msg}`);
+        problems.push(`${n === 1 ? 'One file' : n + ' files'} couldn't be cleaned: ${REASONS[reason] || REASONS.unknown}`);
     }
     $('problems').replaceChildren(...problems.map((t) => { const p = document.createElement('p'); p.textContent = t; return p; }));
 
-    // saving
+    // the one lit button: Clean, then Save
+    const go = $('go');
     const files = good.map((i) => i.file);
     const canShare = files.length > 0 && !!navigator.canShare && safeCanShare(files);
     const iosShare = IOS && canShare;
-    $('save').hidden = !files.length;
-    $('save').textContent = iosShare ? 'Save to Photos' : ANDROID || IOS ? 'Save' : 'Download';
-    $('save-hint').hidden = !iosShare;
+    go.hidden = !files.length;
+    go.disabled = phase === 'cleaning';
+    if (!clean) go.textContent = one ? `Clean ${what}` : `Clean ${good.length} ${what}`;
+    else if (phase === 'cleaning') go.textContent = 'Cleaning…';
+    else go.textContent = iosShare ? 'Save to Photos' : ANDROID || IOS ? 'Save' : 'Download';
+
     const videos = good.filter((i) => i.video).length;
     const n = files.length;
     $('save-hint').textContent = n === 1
         ? (videos ? 'Then tap Save Video.' : 'Then tap Save Image.')
         : `Then tap Save ${n} ${videos === n ? 'Videos' : videos ? 'Items' : 'Images'}.`;
-    $('send').hidden = iosShare || !canShare;
-    $('saved').textContent = '';
+    $('save-hint').hidden = !(phase === 'clean' && iosShare);
+    $('send').hidden = !(phase === 'clean' && canShare && !iosShare);
+    $('again').textContent = phase === 'clean' ? 'Clean more' : 'Start over';
+    $('again').hidden = phase === 'cleaning';
 }
+
+function shot(it, one) {
+    const fig = document.createElement('figure');
+    fig.className = 'shot';
+    let media;
+    if (it.video) {
+        media = document.createElement('video');
+        media.muted = true;
+        media.playsInline = true;
+        media.preload = 'auto';
+        media.controls = one;
+        // step a hair past the start so the first frame shows, not a black box
+        media.addEventListener('loadedmetadata', () => { media.currentTime = Math.min(0.1, (media.duration || 1) / 2); }, { once: true });
+        media.src = it.url;
+        const chip = document.createElement('span');
+        chip.className = 'vid-chip';
+        chip.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Video';
+        fig.append(chip);
+    } else {
+        media = document.createElement('img');
+        media.src = it.url;
+        media.alt = phase === 'found' ? 'Your photo, before cleaning' : 'The clean copy';
+    }
+    fig.prepend(media);
+
+    if (it.removed.length && phase !== 'clean') {
+        if (one) {
+            const stamps = document.createElement('div');
+            stamps.className = 'stamps';
+            stamps.setAttribute('aria-hidden', 'true');
+            it.removed.forEach((k, i) => {
+                const s = document.createElement('span');
+                s.className = 'stamp';
+                s.style.setProperty('--i', i);
+                s.textContent = k === 'camera' && it.source === 'camera' ? 'CAMERA MODEL' : STAMPS[k];
+                stamps.append(s);
+            });
+            fig.append(stamps);
+        } else {
+            const badge = document.createElement('span');
+            badge.className = 'found-badge';
+            badge.textContent = `${it.removed.length} found`;
+            fig.append(badge);
+        }
+        const sweep = document.createElement('span');
+        sweep.className = 'sweep';
+        sweep.setAttribute('aria-hidden', 'true');
+        fig.append(sweep);
+    } else if (!one && phase === 'clean' && it.removed.length) {
+        const badge = document.createElement('span');
+        badge.className = 'found-badge done';
+        badge.textContent = 'Clean ✓';
+        fig.append(badge);
+    }
+
+    if (!one && !it.video) {
+        const edit = document.createElement('button');
+        edit.type = 'button';
+        edit.className = 'edit-chip';
+        edit.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit';
+        edit.setAttribute('aria-label', 'Edit this photo: crop, rotate or cover something');
+        edit.addEventListener('click', () => editItem(it, 'cover'));
+        fig.append(edit);
+    }
+    return fig;
+}
+
+/* ---------- cleaning: the stamps come off one by one as the list ticks ---------- */
+
+function startClean() {
+    const kinds = $('checks').children.length;
+    phase = 'cleaning';
+    render();
+    const total = still.matches ? 0 : kinds * STEP + 950;
+    finishTimer = setTimeout(finishClean, total);
+}
+
+function finishClean() {
+    clearTimeout(finishTimer);
+    if (phase !== 'cleaning') return;
+    phase = 'clean';
+    render();
+    $('r-title').focus({ preventScroll: true });
+}
+
+// a tap anywhere on the screen while it cleans skips to the end
+document.addEventListener('pointerdown', (e) => {
+    if (phase === 'cleaning' && e.target.id !== 'go') finishClean();
+});
 
 function safeCanShare(files) {
     try { return navigator.canShare({ files }); } catch { return false; }
 }
 
 async function save() {
-    const good = items.filter((i) => i.ok);
-    const files = good.map((i) => i.file);
+    const files = items.filter((i) => i.ok).map((i) => i.file);
     if (!files.length) return;
     if (IOS && navigator.canShare && safeCanShare(files)) {
         try {
@@ -251,10 +368,10 @@ async function send() {
     try { await navigator.share({ files }); } catch { /* closed the menu */ }
 }
 
-/* ---------- editing ---------- */
+/* ---------- editing, before or after cleaning ---------- */
 
-async function editItem(it) {
-    const blob = await openEditor(it);
+async function editItem(it, tool) {
+    const blob = await openEditor(it, { tool });
     if (!blob) return;
     const r = await cleanFile(blob, '');
     if (!r.ok) return;
@@ -265,7 +382,14 @@ async function editItem(it) {
     it.format = r.format;
     it.ext = r.ext;
     it.edited = true;
-    renderResults();
+    render();
+}
+
+for (const b of document.querySelectorAll('#tools [data-edit]')) {
+    b.addEventListener('click', () => {
+        const it = items.find((i) => i.ok);
+        if (it) editItem(it, b.dataset.edit);
+    });
 }
 
 /* ---------- the way in: picker, sample, drop, paste, share sheet ---------- */
@@ -282,12 +406,15 @@ $('sample').addEventListener('click', async () => {
     processFiles([new File([bytes], 'IMG_20251103_142233.jpg', { type: 'image/jpeg' })], true);
 });
 
-$('save').addEventListener('click', save);
+$('go').addEventListener('click', () => {
+    if (phase === 'found') startClean();
+    else if (phase === 'clean') save();
+});
 $('send').addEventListener('click', send);
 $('again').addEventListener('click', () => { reset(); show('home'); $('home-title').focus({ preventScroll: true }); });
 
 let dragDepth = 0;
-const accepting = () => $('editor').hidden && $('working').hidden;
+const accepting = () => $('editor').hidden && $('working').hidden && phase !== 'cleaning';
 document.addEventListener('dragenter', (e) => {
     if (!accepting() || !e.dataTransfer || ![...e.dataTransfer.types].includes('Files')) return;
     dragDepth++;

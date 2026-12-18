@@ -123,6 +123,15 @@ const EXIF_KIND = new Map([
 ]);
 const EXIF_PLAIN = new Set([0x9000, 0xA000, 0xA001, 0xA002, 0xA003, 0x9101, 0xA005]);
 
+/* Where the photo came from, told from the maker its own tags name. Shown only on the visitor's own screen. */
+const ANDROID_MAKERS = /samsung|google|oneplus|xiaomi|redmi|poco|motorola|oppo|vivo|huawei|honor|realme|nothing|lge|lg electronics|hmd|nokia|asus|zte|tcl|fairphone|nubia|infinix|tecno|meizu/i;
+
+function noteSource(found, make, model = '') {
+    if (!make || found.source) return;
+    if (/apple/i.test(make)) found.source = /ipad/i.test(model) ? 'ipad' : 'iphone';
+    else found.source = ANDROID_MAKERS.test(make) ? 'android' : 'camera';
+}
+
 /** Reads a TIFF-style EXIF block. Adds the kinds it holds; reports the orientation tag. */
 function readExif(t, found, setOrientation = () => {}) {
     try {
@@ -138,12 +147,20 @@ function readExif(t, found, setOrientation = () => {}) {
             const list = [];
             for (let i = 0; i < n; i++) {
                 const e = off + 2 + i * 12;
-                list.push({ tag: g16(e), type: g16(e + 2), at: e + 8 });
+                list.push({ tag: g16(e), type: g16(e + 2), count: g32(e + 4), at: e + 8 });
             }
             const nextAt = off + 2 + n * 12;
             return { list, next: nextAt + 4 <= t.length ? g32(nextAt) : 0 };
         };
         const ifd0 = ifd(g32(4));
+        const text = (e) => {
+            if (e.type !== 2 || !e.count) return '';
+            const at = e.count <= 4 ? e.at : g32(e.at);
+            return ascii(t, at, Math.min(e.count, 64)).replace(/\0[\s\S]*$/, '').trim();
+        };
+        const make = ifd0.list.find((e) => e.tag === 0x010F);
+        const model = ifd0.list.find((e) => e.tag === 0x0110);
+        if (make) noteSource(found, text(make), model ? text(model) : '');
         let exifAt = 0;
         let gpsAt = 0;
         for (const e of ifd0.list) {
@@ -171,6 +188,8 @@ function readExif(t, found, setOrientation = () => {}) {
 /** XMP is Adobe's XML notes block; sorts what it carries into kinds. Anything else counts as editing history. */
 function readXmp(s, found) {
     const before = found.size;
+    const make = /tiff:Make(?:="|>)([^"<]{1,40})/.exec(s);
+    if (make) noteSource(found, make[1], (/tiff:Model(?:="|>)([^"<]{1,40})/.exec(s) || [])[1]);
     const hit = (re, kind) => { if (re.test(s)) found.add(kind); };
     hit(/GPS(Latitude|Longitude|Altitude)|exif:GPS|drone-dji:(Gps|Flight)/i, 'location');
     hit(/tiff:Make|tiff:Model|aux:Lens|aux:SerialNumber|exifEX:Lens|exifEX:BodySerial|exif:ExposureTime|exif:FNumber/, 'camera');
@@ -395,6 +414,8 @@ function readVideoNotes(bytes, found) {
     if (!any) return;
     const s = latin(bytes);
     const before = found.size;
+    if (/com\.apple\.quicktime/.test(s)) noteSource(found, 'Apple');
+    else if (/com\.android\./.test(s)) noteSource(found, 'Google');
     if (/\xA9xyz|loci|location\.ISO6709|quicktime\.location/.test(s)) found.add('location');
     if (/\xA9mak|\xA9mod|\xA9swr|quicktime\.make|quicktime\.model|quicktime\.software|smta/.test(s)) found.add('camera');
     if (/quicktime\.creationdate|\xA9day|yrrc/.test(s)) found.add('date');
@@ -516,7 +537,7 @@ export async function cleanFile(file, name = '') {
     }
     if (DATE_IN_NAME.test(name)) removed.add('name');
     const order = (set) => KIND_ORDER.filter((k) => set.has(k));
-    return { ok: true, format, blob, ext: info.ext, type: info.type, video: !!info.video, removed: order(removed), leftover: order(leftover) };
+    return { ok: true, format, blob, ext: info.ext, type: info.type, video: !!info.video, removed: order(removed), leftover: order(leftover), source: removed.source || null };
 }
 
 const CLEANERS = { jpeg: cleanJpeg, png: cleanPng, webp: cleanWebp };

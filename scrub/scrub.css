@@ -7,6 +7,14 @@
    Rounded everywhere; augmented-ui's clipped corners only on the card arrows and the footer. */
 
 @font-face {
+    font-family: 'Cormorant Garamond';
+    src: url('/scrub/fonts/cormorant-italic-600.woff2') format('woff2');
+    font-style: italic;
+    font-weight: 300 700;
+    font-display: swap;
+}
+
+@font-face {
     font-family: 'Manrope';
     src: url('/scrub/fonts/manrope.woff2') format('woff2');
     font-weight: 400 800;
@@ -42,6 +50,7 @@
     --accent: #d98a2b;
     --ok: #2c6a4c;
     --ok-soft: rgba(44, 106, 76, 0.12);
+    --found: #d98a2b;
     --warn: #8a4a10;
     --focus: #1d4fd6;
 }
@@ -74,6 +83,7 @@
         --accent: #e7b46a;
         --ok: #8fd4b1;
         --ok-soft: rgba(143, 212, 177, 0.14);
+        --found: #f0a75a;
         --warn: #f1b46c;
         --focus: #8ab4ff;
     }
@@ -299,13 +309,14 @@ body.dragging .lit::before { opacity: 1; transform: scale(1.1); }
 
 .sample-btn { width: 100%; margin-top: 1rem; }
 
-/* What it removes: one card at a time, centered, arrows on its sides */
+/* What it removes: one card at a time, centered, arrows riding the photo's sides.
+   Every card leads with a real photo wearing that card's date stamp, the same stamps the cleaning wipes off. */
 
 .tour { margin-top: 2.8rem; }
 
 .tour-title { margin: 0 0 0.75rem 0.25rem; color: var(--ink-2); font-size: 1.05rem; font-weight: 750; letter-spacing: -0.01em; }
 
-.tour-stage { position: relative; }
+.tour-stage { position: relative; --arrow-top: 6.5rem; }
 
 .tour-track {
     display: flex;
@@ -319,54 +330,111 @@ body.dragging .lit::before { opacity: 1; transform: scale(1.1); }
 }
 
 .tour-track::-webkit-scrollbar { display: none; }
-.tour-track:focus-visible { outline-offset: -3px; border-radius: 22px; }
+.tour-track:focus-visible { outline-offset: -3px; border-radius: 24px; }
 
 .tour-card {
     flex: 0 0 100%;
     display: flex;
     flex-direction: column;
-    justify-content: center; /* shorter cards sit centered in the tallest one's height */
-    padding: 1.45rem 2.5rem 1.6rem;
+    padding: 0.75rem 0.75rem 1.35rem;
+    border-radius: 24px;
     scroll-snap-align: center;
     scroll-snap-stop: always;
 }
 
-.tour-art { width: 7.5rem; height: 4.5rem; margin: 0 0 0.85rem -0.2rem; }
-.tour-art .ln { fill: none; stroke: var(--ink-2); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.tour-art .hot { fill: var(--accent); }
-.tour-art .gnd { fill: var(--panel); }
-.tour-art .gnd-ln { fill: none; stroke: var(--panel); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.tour-art .cut { fill: none; stroke: var(--ink-3); stroke-width: 2.6; stroke-linecap: round; }
-.tour-art .ink { fill: #000; stroke: var(--ink-3); stroke-width: 1; }
+/* card titles in the share card's serif; the words under them stay in Manrope for easy reading */
+.tour-card h3 { margin: 0.2rem 0.6rem 0.4rem; font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-size: 1.95rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.05; }
+.tour-card .kicker { margin: 1rem 0.6rem 0; color: var(--accent); font-size: 0.78rem; font-weight: 780; letter-spacing: 0.07em; }
+.card-photo + h3 { margin-top: 1rem; }
+.tour-note { margin: -0.45rem 0 0.85rem 0.25rem; color: var(--ink-3); font-size: 0.95rem; }
+.tour-card > p { margin: 0 0.6rem; color: var(--ink-2); font-size: 1.06rem; line-height: 1.45; text-wrap: pretty; }
 
-.tour-card h3 { margin: 0 0 0.45rem; font-size: 1.32rem; font-weight: 760; letter-spacing: -0.02em; line-height: 1.2; }
-.tour-card > p { color: var(--ink-2); font-size: 1rem; line-height: 1.5; text-wrap: pretty; }
-.tour-card > .tags-lead { padding-top: 1.1rem; color: var(--ink-3); font-size: 0.85rem; font-weight: 700; }
-
-.tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
+.tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.95rem 0.6rem 0; padding: 0; list-style: none; }
 .tags li {
-    padding: 0.32rem 0.72rem;
+    padding: 0.36rem 0.75rem;
     border: 1px solid var(--glass-line);
     border-radius: 999px;
     background: var(--chip);
     color: var(--ink);
-    font-size: 0.88rem;
-    font-weight: 600;
-    line-height: 1.25;
+    font-size: 0.92rem;
+    font-weight: 620;
+    line-height: 1.2;
 }
+
+/* the card photo and what's drawn on it */
+.card-photo { position: relative; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; background: #1a2440; }
+.card-photo > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.card-photo .stamps { right: 0.55rem; bottom: 0.5rem; }
+
+.card-photo .pin { position: absolute; left: 24%; top: 26%; width: 1.8rem; height: 2.4rem; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45)); }
+.card-photo .pin path { fill: var(--accent); }
+.card-photo .pin circle { fill: #fff7ea; }
+
+.card-photo .ghost {
+    position: absolute;
+    left: 0.7rem;
+    top: 0.7rem;
+    width: 34%;
+    height: auto;
+    border-radius: 6px;
+    outline: 1.5px dashed rgba(255, 244, 228, 0.9);
+    outline-offset: 2px;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+}
+
+.card-photo .spark { position: absolute; left: 1rem; top: 0.9rem; width: 2rem; height: 2rem; filter: drop-shadow(0 0 10px rgba(255, 220, 160, 0.8)); }
+.card-photo .spark path { fill: #fff3dc; }
+
+.card-photo.stacked { overflow: visible; margin: 0.55rem 0.7rem 0 0; }
+.card-photo.stacked > img { border-radius: 16px; position: relative; z-index: 2; }
+.card-photo.stacked::before, .card-photo.stacked::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: #2c3658;
+}
+.card-photo.stacked::before { transform: translate(0.7rem, -0.55rem); z-index: 0; opacity: 0.55; }
+.card-photo.stacked::after { transform: translate(0.35rem, -0.28rem); z-index: 1; opacity: 0.85; }
+.card-photo.stacked .stamps { z-index: 3; }
+
+.card-photo .bar { position: absolute; left: 8%; top: 58%; width: 34%; height: 15%; background: #000; border-radius: 3px; }
+.card-photo .emoji { position: absolute; right: 13%; top: 18%; font-size: 2.6rem; line-height: 1; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.4)); }
+
+.card-photo .offline {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 0.95rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.78);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    backdrop-filter: blur(16px) saturate(1.4);
+    color: #16171b;
+    font-size: 0.92rem;
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.5);
+}
+.card-photo .offline svg { width: 1.1rem; height: 1.1rem; }
 
 .tour-arrow {
     position: absolute;
-    top: calc(50% - 1.45rem);
-    width: 2.6rem;
-    min-height: 2.6rem;
+    top: var(--arrow-top);
+    width: 2.75rem;
+    min-height: 2.75rem;
     padding: 0;
-    z-index: 1;
+    z-index: 4;
 }
 
-.tour-arrow.prev { left: -0.95rem; }
-.tour-arrow.next { right: -0.95rem; }
-.tour-arrow svg { width: 1.25rem; height: 1.25rem; }
+.tour-arrow.prev { left: -0.85rem; }
+.tour-arrow.next { right: -0.85rem; }
+.tour-arrow svg { width: 1.3rem; height: 1.3rem; }
 
 .tour-dots { display: flex; justify-content: center; align-items: center; margin-top: 0.2rem; }
 .tour-dot { position: relative; width: 1.55rem; height: 2.5rem; padding: 0; border: 0; background: none; cursor: pointer; }
@@ -385,6 +453,35 @@ body.dragging .lit::before { opacity: 1; transform: scale(1.1); }
 }
 .tour-dot[aria-current="true"]::after { width: 1.15rem; margin-left: -0.575rem; background: var(--ink); opacity: 1; }
 .tour-dot:focus-visible { outline-offset: -6px; }
+
+/* ---------- the date stamp: orange LED digits, like an old point-and-shoot printed in the corner ---------- */
+
+.stamps {
+    position: absolute;
+    right: 0.85rem;
+    bottom: 0.75rem;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.16rem;
+    pointer-events: none;
+}
+
+.stamp {
+    color: #ff9a3d;
+    font-family: var(--font);
+    font-size: clamp(0.66rem, 2.7vw, 0.82rem);
+    font-weight: 800;
+    letter-spacing: 0.09em;
+    line-height: 1.25;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55), 0 0 1px #ffc58a, 0 0 5px rgba(255, 120, 30, 0.65);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    padding: 0.04rem 0.38rem;
+    border-radius: 5px;
+    background: rgba(8, 10, 18, 0.34);
+}
 
 /* ---------- working ---------- */
 
@@ -449,23 +546,118 @@ body.dragging .lit::before { opacity: 1; transform: scale(1.1); }
 .vid-chip svg { width: 0.8rem; height: 0.8rem; }
 .shots.one .vid-chip { display: none; }
 
-/* the checklist, grouped like an iPhone settings list */
+/* where it came from: iPhone, Android phone or camera */
+.source { display: flex; align-items: center; gap: 0.5rem; margin: 0.15rem 0 0 0.1rem; color: var(--ink-2); font-weight: 650; }
+.source svg { width: 1.15rem; height: 1.15rem; flex: none; }
+
+/* edit before cleaning, and after */
+.tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin: -0.6rem 0 1.6rem; }
+.tool-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.7rem 0.4rem 0.6rem;
+    border: 1px solid var(--glass-line);
+    border-radius: 16px;
+    background: var(--glass-strong);
+    -webkit-backdrop-filter: blur(20px) saturate(1.5);
+    backdrop-filter: blur(20px) saturate(1.5);
+    box-shadow: inset 0 1px 0 var(--glass-rim);
+    color: var(--ink);
+    font-size: 0.92rem;
+    font-weight: 650;
+    cursor: pointer;
+    transition: transform 0.15s ease-out, background-color 0.2s ease-out;
+}
+.tool-btn svg { width: 1.45rem; height: 1.45rem; }
+.tool-btn:hover { background: var(--face); }
+.tool-btn:active { transform: scale(0.97); }
+
+/* the list, grouped like an iPhone settings list: amber rings when found, green ticks when gone */
 .checks-lead { margin: 0 0 0.5rem 1.1rem; color: var(--ink-3); font-size: 0.92rem; font-weight: 650; }
 .checks { list-style: none; margin: 0 0 1.2rem; padding: 0.3rem 0; }
-.checks li { display: flex; align-items: center; gap: 0.85rem; padding: 0.68rem 1.1rem; font-size: 1.02rem; font-weight: 600; }
+.checks li { display: flex; align-items: center; gap: 0.85rem; padding: 0.66rem 1.1rem; font-size: 1.02rem; font-weight: 600; }
 .checks li + li { border-top: 1px solid var(--glass-line); }
-.checks li::before {
-    content: '✓';
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 1.6rem;
-    height: 1.6rem;
-    border-radius: 50%;
-    background: var(--ok-soft);
-    color: var(--ok);
-    font-size: 0.85rem;
-    font-weight: 800;
+
+.tick { flex: none; width: 1.6rem; height: 1.6rem; }
+.tick svg { width: 100%; height: 100%; overflow: visible; }
+.tick circle { fill: transparent; stroke: var(--found); stroke-width: 2; transition: fill 0.25s, stroke 0.25s; }
+.tick path { fill: none; stroke: var(--ok); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 16; stroke-dashoffset: 16; }
+
+[data-phase="clean"] .tick circle { fill: var(--ok-soft); stroke: var(--ok-soft); }
+[data-phase="clean"] .tick path { stroke-dashoffset: 0; }
+
+/* the photo before cleaning */
+.found-badge {
+    position: absolute;
+    left: 0.4rem;
+    bottom: 0.4rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 999px;
+    background: rgba(12, 14, 18, 0.62);
+    color: #ffb067;
+    font-size: 0.75rem;
+    font-weight: 750;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+}
+.found-badge.done { color: #9fe2c0; }
+
+.sweep {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.0) 38%, rgba(255, 252, 244, 0.75) 50%, rgba(255, 255, 255, 0) 62%, transparent 70%);
+    transform: translateX(-110%);
+}
+
+/* ---------- cleaning: the stamps blink off one by one while the list ticks, then a band of light passes ---------- */
+
+[data-phase="cleaning"] .stamp { animation: stamp-out 0.5s ease-out calc(var(--i) * 170ms) both; }
+
+/* an LED switching off: two quick flickers, then gone */
+@keyframes stamp-out {
+    0% { opacity: 1; }
+    10% { opacity: 0.2; }
+    20% { opacity: 1; }
+    32% { opacity: 0.35; }
+    46% { opacity: 1; filter: none; transform: none; }
+    100% { opacity: 0; filter: blur(3px); transform: scale(0.92); }
+}
+
+@keyframes stamp-fade {
+    to { opacity: 0; filter: blur(3px); transform: scale(0.92); }
+}
+
+[data-phase="cleaning"] .found-badge { animation: stamp-fade 0.3s ease-out calc(var(--n) * 170ms) both; }
+
+[data-phase="cleaning"] .tick circle { animation: ring-fill 0.3s ease-out calc(var(--i) * 170ms + 120ms) both; }
+[data-phase="cleaning"] .tick path { animation: tick-draw 0.3s ease-out calc(var(--i) * 170ms + 200ms) both; }
+[data-phase="cleaning"] .checks li { animation: row-glow 0.6s ease-out calc(var(--i) * 170ms + 120ms) both; }
+
+@keyframes ring-fill { to { fill: var(--ok-soft); stroke: var(--ok-soft); } }
+@keyframes tick-draw { to { stroke-dashoffset: 0; } }
+@keyframes row-glow {
+    0% { background: transparent; }
+    35% { background: var(--ok-soft); }
+    100% { background: transparent; }
+}
+
+[data-phase="cleaning"] .sweep { animation: sweep 0.75s cubic-bezier(0.3, 0, 0.2, 1) calc(var(--n) * 170ms + 120ms) both; }
+
+@keyframes sweep {
+    0% { opacity: 1; transform: translateX(-110%); }
+    100% { opacity: 1; transform: translateX(110%); }
+}
+
+[data-phase="cleaning"] #go { color: var(--ink-3); cursor: default; }
+
+@media (prefers-reduced-motion: reduce) {
+    [data-phase="cleaning"] .stamp, [data-phase="cleaning"] .sweep, [data-phase="cleaning"] .tick circle,
+    [data-phase="cleaning"] .tick path, [data-phase="cleaning"] .checks li, [data-phase="cleaning"] .found-badge { animation: none; }
 }
 
 .same { margin: 0 0 1.9rem 1.1rem; color: var(--ink-2); }

@@ -72,7 +72,7 @@ function applyOp(base, op, keepBase) {
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 /** Opens the editor on one clean photo. Resolves with the edited Blob, or null when nothing changed. */
-export function openEditor(item) {
+export function openEditor(item, { tool: firstTool = 'cover' } = {}) {
     return new Promise((resolve) => {
         const root = $('editor');
         const view = $('ed-view');
@@ -104,9 +104,10 @@ export function openEditor(item) {
             current = source;
             root.hidden = false;
             document.body.style.overflow = 'hidden';
-            setTool('cover', true);
+            setTool(firstTool === 'crop' ? 'crop' : 'cover', true);
+            if (firstTool === 'rotate') { push({ type: 'rotate' }); renderOptions(); }
             fitAndDraw();
-            root.querySelector('[data-tool="cover"]').focus();
+            root.querySelector(`[data-tool="${firstTool}"]`).focus();
         }
 
         /* ---------- edits ---------- */
