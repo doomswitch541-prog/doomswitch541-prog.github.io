@@ -1042,3 +1042,18 @@ option {
   .navbar .nav-crumb-here { padding-right: 4px; }
   #theme-switch, #bg-swap-btn { gap: 4px; }
 }
+
+/* Page to page. Pages on this stylesheet hand off to each other with a view transition (Chrome/Edge 126+, Safari 18.2+;
+   other browsers load the page as before). The top bar holds still, everything else crossfades, and a home "way in"
+   (data-way) flies up into the crumb of the section it opens, and back down when Home is pressed. Off under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+.navbar { view-transition-name: site-nav; }
+[data-way="directory"] { view-transition-name: way-directory; }
+[data-way="visuals"] { view-transition-name: way-visuals; }
+[data-way="archive"] { view-transition-name: way-archive; }
+[data-way="music"] { view-transition-name: way-music; }
+[data-way="tbp"] { view-transition-name: way-tbp; }
+::view-transition-group(*) { animation-duration: .42s; animation-timing-function: cubic-bezier(.22, .72, .18, 1); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .32s; }
