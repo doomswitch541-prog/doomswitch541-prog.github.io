@@ -544,10 +544,10 @@ const EffectSwitch = {
 // === Top bar fit ===
 // On a narrow screen the top bar shows every word while there's room for it. When there isn't, the least needed
 // steps back first: the section on the way in a long crumb (Home / Books instead of Home / Archive / Books), then
-// "4o's" in the castle link, then the theme's name (the button still says Theme and the menu marks the one that's
+// the theme's name (the button still says Theme and the menu marks the one that's
 // on), then the word Background (the button keeps it as its name and tooltip), and last the crumb itself.
 const NavFit = {
-    LEVELS: 5,
+    LEVELS: 4,
     queued: false,
     init() {
         this.bar = document.querySelector('.navbar');

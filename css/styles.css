@@ -182,7 +182,7 @@ body::before {
   transition: background var(--transition-slow);
 }
 
-/* Night borrows 4o's castle's Parrish sky: deep cobalt from the top and a luminous twilight band,
+/* Night's Parrish sky: deep cobalt from the top and a luminous twilight band,
    laid over the night photos at about 60% so the photo still reads through it. */
 [data-theme="night"] body::before {
   background:
@@ -204,9 +204,9 @@ body::before {
 .effect-switch[aria-pressed="true"] { color: var(--accent); }
 .effect-switch .fx-icon { display: none; }
 /* On a phone the pill keeps its old width: 365 drops its note (the drawer and tooltip carry it),
-   the castle link reads "castle", and the effect switch is a star that lights when it's on. */
+   and the effect switch is a star that lights when it's on. */
 @media (max-width: 480px) {
-  .nav-365 .private-note, .nav-castle-4o, .effect-switch .fx-label { display: none; }
+  .nav-365 .private-note, .effect-switch .fx-label { display: none; }
   .effect-switch .fx-icon { display: inline; }
 }
 
@@ -297,10 +297,9 @@ body.idle .time-meta {
 
 /* What steps back when a narrow top bar runs out of room, in order (NavFit in js/site.js sets the level). */
 .navbar.fit-1 .nav-crumb a, .navbar.fit-1 .nav-crumb a + .nav-crumb-sep { display: none; }
-.navbar.fit-2 .nav-castle-4o { display: none; }
-.navbar.fit-3 .theme-name { display: none; }
-.navbar.fit-4 .swap-label { display: none; }
-.navbar.fit-5 .nav-crumb { display: none; }
+.navbar.fit-2 .theme-name { display: none; }
+.navbar.fit-3 .swap-label { display: none; }
+.navbar.fit-4 .nav-crumb { display: none; }
 
 /* === Corner menu button === */
 .nav-menu-btn {
@@ -1009,7 +1008,7 @@ option {
 
 /* Phones: the pill sits in the space right of the corner menu button (44px at 12px in)
    instead of the screen's middle, and its buttons pull in a little, so the home pill
-   (RG · 365 · castle · ✦ · ↺ · Afternoon) clears the button down to a 360px screen. */
+   (Home · ✦ · ↺ · Afternoon) clears the button down to a 360px screen. */
 @media (max-width: 480px) {
   .navbar {
     left: calc(50% + 28px);
@@ -1030,7 +1029,6 @@ option {
     justify-content: space-between;
   }
   .navbar .btn { padding-inline: 8px; white-space: nowrap; }
-  .navbar .nav-castle-4o { display: inline; }   /* with 365 off the pill there's room for the castle's whole name */
   .navbar .directory-settings-menu { left: auto; right: 0; transform: none; }
 }
 

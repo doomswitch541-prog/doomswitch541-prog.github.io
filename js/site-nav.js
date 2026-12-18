@@ -15,7 +15,6 @@ const SiteNavigation = {
             ['/', 'Home'],
             ['/365', '365', 'private repo now'],
             ['/directory', 'Directory'],
-            ['/4os-castle/', "4o's castle"],
         ]},
         { label: 'Visuals', href: '/visuals', links: [
             ['/rgmeteo/', 'Weather'],
