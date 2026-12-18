@@ -102,7 +102,7 @@
             color: var(--text-tertiary);
         }
         /* A card with a picture: a still of the piece itself fills the card, its name and line sit on a shade at the foot. */
-        .gallery-grid:has(.has-shot) { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+        .gallery-grid:has(.has-shot) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 330px)); justify-content: center; }   /* columns centered, whatever the count */
         .gallery-item.has-shot { aspect-ratio: 4 / 3; background: #05060c; }
         .gallery-item.has-shot .gallery-link { position: relative; align-items: flex-start; justify-content: flex-end; gap: 4px; padding: var(--space-md); text-align: left; }
         .gallery-shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: saturate(0.95) brightness(0.96); transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1), filter var(--transition-base); }
@@ -116,9 +116,16 @@
         @media (max-width: 768px) {
             .gallery-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: var(--space-sm); }
             .gallery-item .icon { font-size: 1.8rem; }
-            .gallery-grid:has(.has-shot) { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
             .gallery-item.has-shot .gallery-link { padding: var(--space-sm); }
             .gallery-item.has-shot .page-title { font-size: 0.92rem; }
+        }
+        /* Phones: one picture card per row, the whole width (two columns and two rows of the old grid), still centered. */
+        @media (max-width: 600px) {
+            .visuals-page { padding-inline: var(--space-md); }
+            .gallery-grid:has(.has-shot) { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); }
+            .gallery-item.has-shot .gallery-link { padding: var(--space-md); }
+            .gallery-item.has-shot .page-title { font-size: 1.15rem; }
+            .gallery-item.has-shot .page-tag { font-size: 0.66rem; }
         }
     </style>
 </head>
