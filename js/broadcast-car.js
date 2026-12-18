@@ -10,8 +10,8 @@ const CAR_MESSAGES = [
     'RG OPEN-WEB RADIO 🌐📻'
 ];
 const CAR_ARTWORK = [
-    { src: '/music/broadcast/icons/rg-broadcast-v2-192.png', sizes: '192x192', type: 'image/png' },
-    { src: '/music/broadcast/icons/rg-broadcast-v2-512.png', sizes: '512x512', type: 'image/png' }
+    { src: '/music/broadcast/icons/rg-broadcast-v3-192.png', sizes: '192x192', type: 'image/png' },
+    { src: '/music/broadcast/icons/rg-broadcast-v3-512.png', sizes: '512x512', type: 'image/png' }
 ];
 
 

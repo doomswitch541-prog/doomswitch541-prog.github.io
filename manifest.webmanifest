@@ -1,0 +1,31 @@
+{
+  "id": "/",
+  "name": "RG HQ",
+  "short_name": "RG HQ",
+  "description": "A clock under time-of-day skies.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "browser",
+  "background_color": "#0a0810",
+  "theme_color": "#0a0810",
+  "icons": [
+    {
+      "src": "/icons/rghq-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/rghq-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/rghq-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
