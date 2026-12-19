@@ -4,15 +4,8 @@
    - depth.1  frosted rounded panels (L3 regular) with a thin bright rim on the top edge
    - depth.2  frosted pills and chips (L4 thick) that float above the panels
    - one lit button: Choose photos on the front, Save on the results
-   Rounded everywhere; augmented-ui's clipped corners only on the card arrows and the footer. */
-
-@font-face {
-    font-family: 'Cormorant Garamond';
-    src: url('/scrub/fonts/cormorant-italic-600.woff2') format('woff2');
-    font-style: italic;
-    font-weight: 300 700;
-    font-display: swap;
-}
+   Rounded everywhere; augmented-ui's clipped corners only on the card arrows and the footer.
+   One type family, Manrope: titles are set heavier and tighter, never in a second face. */
 
 @font-face {
     font-family: 'Manrope';
@@ -40,7 +33,9 @@
     --glass-shadow: 0 14px 34px -18px rgba(60, 48, 30, 0.35);
     --chip: rgba(255, 255, 255, 0.66);
     --panel: #f3f2ef;
-    --aug-edge: rgba(22, 23, 27, 0.2);
+    --aug-edge: rgba(22, 23, 27, 0.16);
+    --aug-hot: rgba(201, 134, 50, 0.85);
+    --aug-sheen: rgba(255, 255, 255, 0.5);
     --edge-hot: #c98632;
     --face: #fbfaf7;
     --face-ink: #16171b;
@@ -75,7 +70,9 @@
         --glass-shadow: 0 16px 38px -18px rgba(0, 0, 0, 0.7);
         --chip: rgba(255, 255, 255, 0.07);
         --panel: #17223a;
-        --aug-edge: rgba(255, 255, 255, 0.2);
+        --aug-edge: rgba(255, 255, 255, 0.15);
+        --aug-hot: rgba(231, 180, 106, 0.8);
+        --aug-sheen: rgba(255, 255, 255, 0.06);
         --edge-hot: #a9c8ff;
         --face: #e6edf7;
         --face-ink: #0e1421;
@@ -197,39 +194,42 @@ button { font: inherit; color: inherit; }
 .pill:active { transform: scale(0.98); }
 
 /* augmented-ui (vendor/augmented-ui, BSD 2-Clause), only on the card arrows and the footer.
-   It draws the border on ::before, so these never use their own pseudo-elements. */
+   It draws the border on ::before, so these never use their own pseudo-elements.
+   A hairline edge that warms toward each cut corner (the date stamp's orange), a soft sheen on the glass. */
 .aug-btn {
-    --aug-tl: 9px;
-    --aug-br: 9px;
-    --aug-border-all: 1.5px;
-    --aug-border-bg: var(--aug-edge);
+    --aug-tl: 7px;
+    --aug-br: 7px;
+    --aug-border-all: 1px;
+    --aug-rest: linear-gradient(135deg, var(--aug-hot) 0%, var(--aug-edge) 24%, var(--aug-edge) 76%, var(--aug-hot) 100%);
+    --aug-border-bg: var(--aug-rest);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.55rem;
-    min-height: 2.9rem;
-    padding: 0 1.1rem;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 1.05rem;
     border: 0;
-    background: var(--glass-strong);
+    background: linear-gradient(180deg, var(--aug-sheen) 0%, rgba(255, 255, 255, 0) 60%), var(--glass-strong);
     -webkit-backdrop-filter: blur(20px) saturate(1.5);
     backdrop-filter: blur(20px) saturate(1.5);
     color: var(--ink);
     font-family: var(--font);
-    font-size: 0.95rem;
-    font-weight: 650;
+    font-size: 0.92rem;
+    font-weight: 620;
     line-height: 1;
     text-decoration: none;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
-    transition: transform 0.15s ease-out;
+    transition: transform 0.15s ease-out, color 0.2s ease-out;
 }
 
-.aug-btn svg { width: 1.1rem; height: 1.1rem; flex: none; }
-.aug-btn:hover { --aug-border-bg: var(--edge-hot); }
-.aug-btn:active { transform: scale(0.97); }
+.aug-btn svg { width: 1.05rem; height: 1.05rem; flex: none; }
+/* hover only where there's a real pointer, so a tap on a phone doesn't leave the edge lit */
+@media (hover: hover) { .aug-btn:hover { --aug-border-bg: var(--edge-hot); } }
+.aug-btn:active { transform: scale(0.97); --aug-border-bg: var(--edge-hot); }
 /* clipped corners would cut an outline off, so focus shows on the border itself */
-.aug-btn:focus-visible { outline: none; --aug-border-all: 2.5px; --aug-border-bg: var(--focus); }
-.aug-btn:disabled { opacity: 0.35; cursor: default; transform: none; --aug-border-bg: var(--aug-edge); }
+.aug-btn:focus-visible { outline: none; --aug-border-all: 2px; --aug-border-bg: var(--focus); }
+.aug-btn:disabled { opacity: 0.35; cursor: default; transform: none; --aug-border-bg: var(--aug-rest); }
 
 /* ---------- the one lit control ---------- */
 
@@ -341,6 +341,8 @@ body.dragging .lit::before { opacity: 1; transform: scale(1.1); }
 .dock .dock-sample { min-height: 3.1rem; padding: 0 1rem; border: 0; background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--ink-2); font-size: 0.95rem; }
 .dock .dock-sample:hover { background: var(--chip); color: var(--ink); }
 body.dock-on .foot { padding-bottom: calc(5.4rem + env(safe-area-inset-bottom)); }
+/* with its header the dock stands taller, so the footer leaves it more room */
+body.dock-head .foot { padding-bottom: calc(8.4rem + env(safe-area-inset-bottom)); }
 
 /* the header that rides along with Save: the green tick draws in, the title, and what's next */
 .dock-head-wrap { flex: 0 0 100%; display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s ease-out; }
@@ -364,40 +366,88 @@ body.dock-on .foot { padding-bottom: calc(5.4rem + env(safe-area-inset-bottom));
     .lit.ready::before { animation: none; }
 }
 
-/* ---------- the day / night switch (theme.js; the knob and its light borrowed from corpus's moon-sun switch) ---------- */
+/* ---------- the day / night switch: a glass capsule with a little sky in it (26 liquid glass for controls, 31 the
+   light behind the object, 18 one cinematic move). Everything keys off :root[data-theme], so it's right before any
+   script runs; theme.js flips the theme and turns the page. ---------- */
 
 .top { display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; margin: -1.1rem 0 0.9rem; }
 .help .top { justify-content: space-between; margin: 0 0 2rem; }
 .help .top .back { margin-bottom: 0; }
-.ms-toggle { position: relative; width: 70px; height: 40px; border: 0; padding: 0; margin: 0; background: none; cursor: pointer; flex: none;
-    -webkit-tap-highlight-color: transparent; touch-action: manipulation; isolation: isolate; }
-.ms-toggle::after { content: ''; position: absolute; inset: -4px -2px; }
-.ms-track { position: absolute; inset: 0; border-radius: 14px; transition: background 0.45s ease, box-shadow 0.45s ease; }
-.ms-toggle[data-mode="moon"] .ms-track { background: #0a0b15;
-    box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.85), inset 0 -1px 0 rgba(255, 255, 255, 0.05), 0 0 0 1px rgba(255, 255, 255, 0.08); }
-.ms-toggle[data-mode="sun"] .ms-track { background: #e6e3dc;
-    box-shadow: inset 0 2px 5px rgba(80, 60, 30, 0.2), inset 0 -1px 0 rgba(255, 255, 255, 0.95), 0 1px 0 rgba(255, 255, 255, 0.7); }
-/* the light lives behind the knob on its own layer: a halo by day, nothing by night (moonlight is an edge) */
-.ms-glow { position: absolute; top: 4px; left: 4px; width: 32px; height: 32px; pointer-events: none; opacity: 0;
-    transition: transform 0.5s cubic-bezier(0.34, 1.45, 0.5, 1), opacity 0.4s ease-out; }
-.ms-glow::before { content: ''; position: absolute; inset: -95%; border-radius: 50%; filter: blur(9px);
-    background: radial-gradient(closest-side, rgba(255, 198, 92, 0.62), rgba(255, 158, 40, 0.24) 50%, transparent 76%),
-                radial-gradient(closest-side, rgba(255, 242, 214, 0.6), transparent 42%); }
-.ms-knob { position: absolute; top: 4px; left: 4px; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center;
-    transition: transform 0.5s cubic-bezier(0.34, 1.45, 0.5, 1), background 0.45s ease, box-shadow 0.45s ease; }
-.ms-knob canvas { width: 30px; height: 30px; display: block; }
-.ms-toggle[data-mode="sun"] .ms-knob, .ms-toggle[data-mode="sun"] .ms-glow { transform: translateX(30px); }
-.ms-toggle[data-mode="sun"] .ms-glow { opacity: 1; }
-.ms-toggle[data-mode="sun"] .ms-knob { background: linear-gradient(180deg, #fefdfb, #f1eee7);
-    box-shadow: 0 1px 2px rgba(60, 40, 10, 0.25), 0 4px 10px rgba(60, 40, 10, 0.1), inset 0 1px 0 #fff,
-                inset -1.5px 1.5px 0 rgba(255, 190, 90, 0.9), 0 0 0 1px rgba(255, 186, 90, 0.35); }
-.ms-toggle[data-mode="moon"] .ms-knob { background: linear-gradient(180deg, #2a2d48, #1b1d33);
-    box-shadow: -2px 0 0 rgba(206, 216, 255, 0.95), -3px 0 11px rgba(140, 160, 255, 0.75), 0 2px 7px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08); }
-.ms-toggle:active .ms-knob { transition-duration: 0.2s; }
-.ms-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 16px; }
-/* the one burst of weather per flip */
-.ms-weather { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 2147483000; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .ms-knob, .ms-glow, .ms-track { transition-duration: 0.01s; } }
+
+.ms-toggle { position: relative; width: 84px; height: 44px; flex: none; border: 0; padding: 0; margin: 0; border-radius: 999px;
+    background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; isolation: isolate; }
+.ms-track { position: absolute; inset: 0; border-radius: inherit; overflow: hidden;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6), 0 1px 2px rgba(30, 40, 70, 0.18), 0 10px 20px -10px rgba(40, 70, 130, 0.55);
+    transition: box-shadow 0.6s ease; }
+:root[data-theme="night"] .ms-track { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16), 0 1px 2px rgba(0, 0, 0, 0.5), 0 10px 22px -10px rgba(0, 0, 0, 0.8); }
+
+/* the sky inside: day under night under dusk. Night fades in while dusk passes over, so it runs blue, sunset, dark. */
+.ms-sky { position: absolute; inset: 0; transition: opacity 0.62s ease; }
+.ms-day { background: linear-gradient(180deg, #5aa2e4 0%, #9ccbf2 58%, #f4ddb9 100%); }
+.ms-night { background: linear-gradient(180deg, #050919 0%, #0f1838 62%, #1b2653 100%); opacity: 0; }
+.ms-dusk { background: linear-gradient(180deg, #343a78 0%, #b35c7c 52%, #f2a25a 100%); opacity: 0; }
+:root[data-theme="night"] .ms-night { opacity: 1; }
+.ms-toggle.turning .ms-dusk { animation: ms-dusk 0.74s ease both; }
+@keyframes ms-dusk { 0%, 100% { opacity: 0; } 45% { opacity: 0.94; } }
+
+.ms-stars { position: absolute; inset: 0; opacity: 0; transform: translateY(5px); transition: opacity 0.3s ease, transform 0.62s ease;
+    background:
+        radial-gradient(circle at 13px 12px, #fff 0 0.9px, rgba(255, 255, 255, 0) 1.5px),
+        radial-gradient(circle at 33px 15px, #fff 0 1.15px, rgba(255, 255, 255, 0) 1.8px),
+        radial-gradient(circle at 24px 28px, rgba(255, 255, 255, 0.9) 0 0.75px, rgba(255, 255, 255, 0) 1.3px),
+        radial-gradient(circle at 41px 31px, rgba(255, 255, 255, 0.85) 0 0.7px, rgba(255, 255, 255, 0) 1.25px),
+        radial-gradient(circle at 8px 26px, rgba(255, 255, 255, 0.8) 0 0.65px, rgba(255, 255, 255, 0) 1.2px),
+        radial-gradient(circle at 19px 37px, rgba(255, 255, 255, 0.7) 0 0.6px, rgba(255, 255, 255, 0) 1.1px),
+        radial-gradient(circle at 44px 9px, rgba(255, 255, 255, 0.75) 0 0.6px, rgba(255, 255, 255, 0) 1.1px); }
+:root[data-theme="night"] .ms-stars { opacity: 1; transform: none; transition-delay: 0.26s; }
+
+.ms-cloud { position: absolute; border-radius: 999px; background: #fff; filter: drop-shadow(0 1px 1px rgba(50, 90, 150, 0.28));
+    transition: transform 0.62s cubic-bezier(0.45, 0.05, 0.2, 1), opacity 0.4s ease; }
+.ms-cloud.c1 { left: 47px; top: 26px; width: 25px; height: 8px; opacity: 0.96; box-shadow: 6px -4px 0 1px #fff, 13px -2px 0 0 #fff; }
+.ms-cloud.c2 { left: 59px; top: 11px; width: 14px; height: 5px; opacity: 0.8; box-shadow: 4px -2.5px 0 0.5px #fff; }
+:root[data-theme="night"] .ms-cloud { opacity: 0; transform: translateY(9px); }
+
+/* one body crosses the capsule: the sun, then the moon's face comes over it like a phase */
+.ms-orb { position: absolute; top: 5px; left: 5px; width: 34px; height: 34px; border-radius: 50%;
+    box-shadow: 0 0 0 1.5px rgba(255, 228, 156, 0.5), 0 0 10px 2px rgba(255, 196, 84, 0.8), 0 0 22px 6px rgba(255, 170, 60, 0.3);
+    transition: transform 0.62s cubic-bezier(0.45, 0.05, 0.2, 1), box-shadow 0.62s ease, scale 0.15s ease-out; }
+:root[data-theme="night"] .ms-orb { transform: translateX(40px);
+    box-shadow: 0 0 0 1px rgba(214, 224, 255, 0.34), 0 0 9px 2px rgba(180, 198, 255, 0.5), 0 0 20px 5px rgba(120, 150, 255, 0.2); }
+.ms-toggle:active .ms-orb { scale: 0.93; }
+.ms-sun, .ms-moon { position: absolute; inset: 0; border-radius: 50%; }
+.ms-sun { background: radial-gradient(circle at 36% 32%, #fffdf0 0%, #ffeaa0 26%, #ffcf52 58%, #ffab2b 86%, #f48f17 100%);
+    box-shadow: inset -2px -3px 6px rgba(226, 112, 10, 0.4), inset 2px 2px 4px rgba(255, 255, 255, 0.65); }
+.ms-moon { clip-path: circle(60% at 165% 50%); transition: clip-path 0.62s cubic-bezier(0.45, 0.05, 0.2, 1);
+    background:
+        radial-gradient(circle at 66% 30%, rgba(104, 114, 148, 0.58) 0 2.6px, rgba(104, 114, 148, 0) 3.3px),
+        radial-gradient(circle at 34% 63%, rgba(104, 114, 148, 0.5) 0 3.6px, rgba(104, 114, 148, 0) 4.4px),
+        radial-gradient(circle at 70% 68%, rgba(104, 114, 148, 0.44) 0 1.9px, rgba(104, 114, 148, 0) 2.6px),
+        radial-gradient(circle at 45% 27%, rgba(104, 114, 148, 0.36) 0 1.5px, rgba(104, 114, 148, 0) 2.1px),
+        radial-gradient(circle at 30% 36%, rgba(150, 160, 190, 0.3) 0 7px, rgba(150, 160, 190, 0) 10px),
+        radial-gradient(circle at 36% 30%, #ffffff 0%, #eef1f8 34%, #cfd6e6 72%, #a9b2ca 100%);
+    box-shadow: inset -4px -3px 7px rgba(36, 46, 92, 0.5), inset 1px 1px 2px rgba(255, 255, 255, 0.8); }
+:root[data-theme="night"] .ms-moon { clip-path: circle(60% at 50% 50%); }
+
+/* the glass over all of it: a bright top edge, a soft sheen, one streak, and depth at the lip */
+.ms-glass { position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.08) 34%, rgba(255, 255, 255, 0) 52%),
+        linear-gradient(112deg, rgba(255, 255, 255, 0) 34%, rgba(255, 255, 255, 0.16) 44%, rgba(255, 255, 255, 0) 56%);
+    box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.75), inset 0 -1.5px 2px rgba(255, 255, 255, 0.3),
+                inset 0 0 0 1px rgba(255, 255, 255, 0.2), inset 0 3px 6px rgba(10, 20, 50, 0.24); }
+.ms-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+/* the page turn (theme.js): the new page comes in through a circle from the switch, with a soft edge drawn on a canvas
+   inside it. While it turns, the switch sits above that canvas so its own sun and moon stay clear. */
+.theme-turn::view-transition-old(root), .theme-turn::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+.theme-turn::view-transition-new(root) { clip-path: circle(0 at 100% 0); }
+.ms-light { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 40; pointer-events: none; }
+.theme-turn .top { position: relative; z-index: 41; }
+
+@media (prefers-reduced-motion: reduce) {
+    .ms-sky, .ms-stars, .ms-cloud, .ms-orb, .ms-moon, .ms-track { transition-duration: 0.01s; transition-delay: 0s; }
+    .ms-toggle.turning .ms-dusk { animation: none; }
+}
 
 /* ---------- home ---------- */
 
@@ -449,7 +499,7 @@ body.dock-on .foot { padding-bottom: calc(5.4rem + env(safe-area-inset-bottom));
 }
 
 /* card titles in the share card's serif; the words under them stay in Manrope for easy reading */
-.tour-card h3 { margin: 0.2rem 0.6rem 0.4rem; font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-size: 1.95rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.05; }
+.tour-card h3 { margin: 0.25rem 0.6rem 0.45rem; font-size: 1.5rem; font-weight: 780; letter-spacing: -0.028em; line-height: 1.12; }
 .tour-card .kicker { margin: 1rem 0.6rem 0; color: var(--accent); font-size: 0.78rem; font-weight: 780; letter-spacing: 0.07em; }
 .card-photo + h3 { margin-top: 1rem; }
 .tour-note { margin: -0.45rem 0 0.85rem 0.25rem; color: var(--ink-3); font-size: 0.95rem; }
@@ -529,18 +579,21 @@ body.dock-on .foot { padding-bottom: calc(5.4rem + env(safe-area-inset-bottom));
 }
 .card-photo .offline svg { width: 1.1rem; height: 1.1rem; }
 
+/* the arrows are slim tabs cut on their outer side, so each one points the way it goes */
 .tour-arrow {
     position: absolute;
     top: var(--arrow-top);
-    width: 2.75rem;
-    min-height: 2.75rem;
+    width: 2.5rem;
+    min-height: 3.4rem;
     padding: 0;
     z-index: 4;
+    --aug-tl: 0px;
+    --aug-br: 0px;
 }
 
-.tour-arrow.prev { left: -0.85rem; }
-.tour-arrow.next { right: -0.85rem; }
-.tour-arrow svg { width: 1.3rem; height: 1.3rem; }
+.tour-arrow.prev { left: -0.7rem; --aug-tl: 11px; --aug-bl: 11px; --aug-rest: linear-gradient(270deg, var(--aug-edge) 30%, var(--aug-hot) 100%); }
+.tour-arrow.next { right: -0.7rem; --aug-tr: 11px; --aug-br: 11px; --aug-rest: linear-gradient(90deg, var(--aug-edge) 30%, var(--aug-hot) 100%); }
+.tour-arrow svg { width: 1.2rem; height: 1.2rem; }
 
 .tour-dots { display: flex; justify-content: center; align-items: center; margin-top: 0.2rem; }
 .tour-dot { position: relative; width: 1.55rem; height: 2.5rem; padding: 0; border: 0; background: none; cursor: pointer; }
@@ -577,7 +630,7 @@ body.dock-on .foot { padding-bottom: calc(5.4rem + env(safe-area-inset-bottom));
 .stamp {
     color: #ff9a3d;
     font-family: var(--font);
-    font-size: clamp(0.66rem, 2.7vw, 0.82rem);
+    font-size: clamp(0.75rem, 2.9vw, 0.82rem);
     font-weight: 800;
     letter-spacing: 0.09em;
     line-height: 1.25;
@@ -716,7 +769,7 @@ body.dock-on .foot { padding-bottom: calc(5.4rem + env(safe-area-inset-bottom));
 .steps-list { list-style: none; margin: 0; padding: 0.3rem 0; }
 .steps-list li { display: flex; gap: 0.9rem; align-items: flex-start; padding: 0.8rem 1.1rem; }
 .steps-list li + li { border-top: 1px solid var(--glass-line); }
-.steps-list b { display: block; font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-size: 1.4rem; font-weight: 600; line-height: 1.15; }
+.steps-list b { display: block; margin-bottom: 0.12rem; font-size: 1.1rem; font-weight: 760; letter-spacing: -0.018em; line-height: 1.22; }
 .steps-list span:not(.step-n) { display: block; margin-top: 0.15rem; color: var(--ink-2); font-size: 0.98rem; line-height: 1.45; }
 .step-n {
     flex: none;
@@ -854,80 +907,97 @@ body.dock-on .foot { padding-bottom: calc(5.4rem + env(safe-area-inset-bottom));
 
 /* ---------- editor: always dark, like the photo editors people know ---------- */
 
+/* A dark room in both themes, like any photo editor, in the night page's own blues: glass chips up top, Done as the
+   one lit control, and the three tools in one floating glass bar. */
 .editor {
     position: fixed;
     inset: 0;
-    z-index: 10;
+    z-index: 50;
     display: grid;
     grid-template-rows: auto 1fr auto auto auto;
-    background: #0c0d10;
-    color: #eceef2;
+    background: radial-gradient(46rem 26rem at 88% -8%, rgba(70, 112, 214, 0.2), rgba(70, 112, 214, 0) 70%), #080b13;
+    color: #eaeef5;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
-.ed-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.4rem 0.5rem; }
-.ed-mid { display: flex; gap: 0.25rem; }
+.ed-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.55rem 0.65rem 0.35rem; }
+.ed-mid { display: flex; gap: 0.4rem; }
 
 .ed-btn {
     min-height: 2.75rem;
-    padding: 0 0.9rem;
-    border: 0;
+    padding: 0 0.95rem;
+    border: 1px solid transparent;
     border-radius: 999px;
     background: none;
-    color: #eceef2;
-    font-size: 1rem;
-    font-weight: 600;
+    color: #eaeef5;
+    font-family: var(--font);
+    font-size: 0.98rem;
+    font-weight: 620;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.15s ease-out, background-color 0.2s ease-out;
 }
 
-.ed-btn:disabled { color: #5d6270; cursor: default; }
-.ed-btn.strong { background: #f2f4f8; color: #0c0d10; font-weight: 750; padding: 0 1.2rem; }
+.ed-mid .ed-btn { border-color: rgba(255, 255, 255, 0.09); background: rgba(255, 255, 255, 0.07); }
+.ed-btn:active { transform: scale(0.97); }
+.ed-btn:disabled { color: #5b6477; cursor: default; transform: none; }
+.ed-btn:focus-visible, .ed-opt:focus-visible, .ed-tool:focus-visible { outline: 2px solid #8ab4ff; outline-offset: 2px; }
+.ed-btn.strong { padding: 0 1.3rem; background: #e6edf7; color: #0e1421; font-weight: 750;
+    box-shadow: inset 0 1.5px 0 #fff, 0 0 0 1px rgba(226, 240, 255, 0.55), 0 0 20px rgba(160, 198, 255, 0.3); }
 
 .ed-stage { position: relative; display: grid; place-items: center; min-height: 0; padding: 0.5rem 1rem; overflow: hidden; }
-.ed-stage canvas { display: block; touch-action: none; border-radius: 4px; }
+.ed-stage canvas { display: block; touch-action: none; border-radius: 4px; box-shadow: 0 18px 44px -18px rgba(0, 0, 0, 0.8); }
 .ed-stage.cover canvas { cursor: crosshair; }
 
-.ed-hint { margin: 0.2rem 0 0.4rem; text-align: center; color: #9ca3b1; font-size: 0.95rem; min-height: 1.5em; }
+.ed-hint { margin: 0.2rem 1rem 0.5rem; text-align: center; color: #a2adbf; font-size: 0.95rem; min-height: 1.5em; }
 
-.ed-options { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; padding: 0 1rem 0.6rem; min-height: 3.3rem; }
+.ed-options { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; padding: 0 1rem 0.7rem; min-height: 3.45rem; }
 
 .ed-opt {
     min-width: 2.9rem;
     min-height: 2.75rem;
     padding: 0 0.95rem;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.09);
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.06);
-    color: #eceef2;
-    font-size: 1rem;
+    background: rgba(255, 255, 255, 0.07);
+    color: #eaeef5;
+    font-family: var(--font);
+    font-size: 0.98rem;
     font-weight: 620;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
 }
 
-.ed-opt[aria-pressed="true"] { border-color: rgba(255, 255, 255, 0.85); background: rgba(255, 255, 255, 0.14); }
+.ed-opt[aria-pressed="true"] { border-color: rgba(226, 240, 255, 0.85); background: rgba(255, 255, 255, 0.15); }
 .ed-opt.emoji { font-size: 1.35rem; padding: 0 0.6rem; }
-.ed-opt .swatch { display: inline-block; width: 1rem; height: 1rem; border-radius: 4px; background: #000; border: 1.5px solid #6b7280; vertical-align: -0.15rem; margin-right: 0.45rem; }
+.ed-opt .swatch { display: inline-block; width: 1rem; height: 1rem; border-radius: 4px; background: #000; border: 1.5px solid #6c7890; vertical-align: -0.15rem; margin-right: 0.45rem; }
 
-.ed-tools { display: flex; justify-content: center; gap: clamp(1.5rem, 8vw, 3.5rem); padding: 0.4rem 1rem 0.9rem; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.ed-tools { display: flex; justify-content: center; gap: 0.25rem; justify-self: center; width: min(100% - 1.5rem, 22rem); margin: 0 0 0.75rem; padding: 0.3rem;
+    border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 1.5rem; background: rgba(32, 46, 74, 0.6);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 16px 34px -18px rgba(0, 0, 0, 0.8); }
 
 .ed-tool {
+    flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.3rem;
-    min-width: 4.4rem;
-    padding: 0.55rem 0.4rem 0.3rem;
+    gap: 0.28rem;
+    padding: 0.55rem 0.4rem 0.45rem;
     border: 0;
+    border-radius: 1.2rem;
     background: none;
-    color: #9ca3b1;
-    font-size: 0.9rem;
+    color: #a2adbf;
+    font-family: var(--font);
+    font-size: 0.86rem;
     font-weight: 650;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.2s ease-out, color 0.2s ease-out;
 }
 
-.ed-tool svg { width: 1.6rem; height: 1.6rem; }
-.ed-tool[aria-pressed="true"] { color: #ffffff; }
-.ed-tool[aria-pressed="true"] svg { filter: drop-shadow(0 0 8px rgba(255, 214, 150, 0.55)); }
+.ed-tool svg { width: 1.5rem; height: 1.5rem; }
+.ed-tool[aria-pressed="true"] { background: rgba(255, 255, 255, 0.12); color: #ffffff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14); }
+.ed-tool[aria-pressed="true"] svg { filter: drop-shadow(0 0 8px rgba(255, 214, 150, 0.5)); }
 
 /* ---------- help: each section a grouped frosted panel ---------- */
 

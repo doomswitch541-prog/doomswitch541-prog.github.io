@@ -263,12 +263,13 @@
   :root { --menu-accent: #0ff; --menu-ink: #9ff7ff; --menu-line: rgba(0, 255, 255, 0.25); --menu-font: 'Courier New', monospace; }
   .sitenav .navlink {
     text-decoration: none;
-    padding: 8px 13px;
+    padding: 8px 11px;
     border-radius: 999px;
     font-family: 'Courier New', monospace;
-    font-size: 10px;
+    font-size: 12px;
     font-weight: bold;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.06em;
+    white-space: nowrap;   /* each pill on one line, so the row keeps its height at the 12px size and stays clear of the readout above it */
     color: #9ff7ff;
     background: rgba(0, 12, 16, 0.82);
     border: 1px solid rgba(0, 255, 255, 0.25);
@@ -329,7 +330,7 @@
       top: 16px;
       bottom: auto;
     }
-    .sitenav .navlink { font-size: 11px; padding: 7px 15px; }
+    .sitenav .navlink { font-size: 12px; padding: 7px 15px; }
   }
 
   /* Landscape phone: almost no vertical room, so drop the map entirely rather

@@ -16,7 +16,7 @@
     --directory-node: var(--bg-primary);
     --directory-title-size: clamp(2.9rem, 15vw, 4.25rem);
     --directory-intro-size: 0.9375rem;
-    --directory-section-size: 0.6875rem;
+    --directory-section-size: 0.75rem;
     --directory-link-size: 0.9375rem;
     --directory-detail-size: 0.75rem;
 
@@ -79,7 +79,7 @@
     font-size: var(--directory-section-size);
     font-weight: 400;
     line-height: 1;
-    letter-spacing: 0.18em;
+    letter-spacing: 0.16em;
     text-shadow: var(--directory-text-shadow);
     text-transform: uppercase;
 }
@@ -230,15 +230,15 @@
 html[data-directory-size="compact"] .directory-page {
     --directory-title-size: clamp(2.55rem, 13.5vw, 3.85rem);
     --directory-intro-size: 0.8125rem;
-    --directory-section-size: 0.625rem;
+    --directory-section-size: 0.75rem;
     --directory-link-size: 0.8125rem;
-    --directory-detail-size: 0.6875rem;
+    --directory-detail-size: 0.75rem;
 }
 
 html[data-directory-size="large"] .directory-page {
     --directory-title-size: clamp(3.15rem, 16vw, 4.65rem);
     --directory-intro-size: 1.0625rem;
-    --directory-section-size: 0.75rem;
+    --directory-section-size: 0.8125rem;
     --directory-link-size: 1.0625rem;
     --directory-detail-size: 0.875rem;
 }
@@ -293,9 +293,9 @@ html[data-directory-size="large"] .directory-page {
     border-bottom: 1px solid var(--glass-border);
     color: var(--directory-text-muted);
     font-family: "JetBrains Mono", monospace;
-    font-size: 0.625rem;
+    font-size: 0.75rem;
     font-weight: 400;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
     text-shadow: var(--directory-text-shadow);
     text-transform: uppercase;
 }
@@ -323,7 +323,7 @@ html[data-directory-size="large"] .directory-page {
     background: transparent;
     color: var(--directory-text-body);
     font-family: "JetBrains Mono", monospace;
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 400;
     line-height: 1.2;
     cursor: pointer;
@@ -481,6 +481,8 @@ html[data-directory-size="large"] .directory-page {
 .link-grid.wall .link-icon { display: none; }
 .link-grid.wall .link-copy, .link-grid.wall .link-card > .link-text { position: relative; z-index: 2; padding: 0.8rem 0.9rem; transform: none; }
 .link-grid.wall .link-detail { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+/* a card that has something to tell (the Photo Scrubber: what it does, and who can see what) shows its whole line */
+.link-grid.wall .link-card.tells .link-detail { -webkit-line-clamp: 6; }
 .link-grid.wall .link-card:hover, .link-grid.wall .link-card:focus-visible { border-color: var(--accent); box-shadow: 0 12px 30px var(--accent-soft); }
 .link-grid.wall .link-card:hover .link-shot, .link-grid.wall .link-card:focus-visible .link-shot { transform: scale(1.05); filter: none; }
 .link-grid.wall .link-card:hover > .link-text, .link-grid.wall .link-card:hover .link-copy, .link-grid.wall .link-card:focus-visible > .link-text, .link-grid.wall .link-card:focus-visible .link-copy { transform: none; }
@@ -493,7 +495,7 @@ html[data-directory-size="large"] .directory-page {
     .link-grid.wall { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); }
     .link-grid.wall .link-copy, .link-grid.wall .link-card > .link-text { padding: 0.95rem 1rem; }
     .link-grid.wall .link-text { font-size: 1.15rem; }
-    .link-grid.wall .link-detail { font-size: 0.7rem; }
+    .link-grid.wall .link-detail { font-size: 0.75rem; }
     /* the private card has no picture: a short row sized to its words, not an empty 4:3 box */
     .link-grid.wall .link-card.is-private { aspect-ratio: auto; flex-direction: row; align-items: center; padding: 0.35rem 0; }
 }

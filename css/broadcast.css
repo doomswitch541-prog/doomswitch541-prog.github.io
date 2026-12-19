@@ -36,7 +36,7 @@ button svg, a svg, .station-search svg {width:21px;height:21px;fill:none;stroke:
 .broadcast-site-menu {position:absolute;right:0;top:44px;width:190px;padding:6px;border:1px solid var(--line-strong);border-radius:20px;background:rgba(17,25,27,.97);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:0 16px 36px #0006}
 .broadcast-site-menu a {display:flex;align-items:center;min-height:48px;padding:10px 16px;color:var(--paper);text-decoration:none;font-size:14px}
 .broadcast-site-menu a:hover {background:rgba(184,217,222,.08)}
-.connection-status {position:fixed;top:49px;left:0;right:0;text-align:center;font-size:11px;color:var(--amber);margin:0}
+.connection-status {position:fixed;top:49px;left:0;right:0;text-align:center;font-size:12px;color:var(--amber);margin:0}
 .broadcast-shell {position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + var(--keyboard-offset));display:flex;justify-content:center;pointer-events:none}
 .radio-console {position:relative;display:flex;flex-direction:column;width:100%;max-width:760px;height:min(640px,calc(var(--view-height) - 80px));max-height:calc(var(--view-height) - 80px);min-height:0;overflow:hidden;border:1px solid rgba(184,217,222,.24);border-radius:30px;background:rgba(14,19,21,.91);-webkit-backdrop-filter:blur(24px) saturate(135%);backdrop-filter:blur(24px) saturate(135%);box-shadow:0 24px 70px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.075);isolation:isolate;pointer-events:auto}
 .radio-console::before {content:"";position:absolute;top:0;left:18%;right:18%;height:1px;background:linear-gradient(90deg,transparent,var(--ice),transparent);opacity:.7;pointer-events:none;z-index:3}
@@ -60,17 +60,17 @@ body.broadcast-app[data-keyboard="true"] .broadcast-head {visibility:hidden;poin
 .quick-tunes {display:flex;flex-wrap:nowrap;overflow-x:auto;gap:5px;padding:0 0 7px;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
 .quick-tunes button {flex-shrink:0;min-height:44px;padding:7px 13px;border:1px solid transparent;background:transparent;color:var(--muted);border-radius:999px;font-size:13px;font-weight:500;white-space:nowrap}
 .quick-tunes button[aria-pressed="true"] {color:var(--paper);border-color:rgba(184,217,222,.3);background:rgba(184,217,222,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.055)}
-#favorite-count {margin-left:3px;opacity:.7;font-size:11px}
-.results-meta {display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;border-bottom:1px solid var(--line);font-size:11px;color:var(--muted)}
+#favorite-count {margin-left:3px;opacity:.7;font-size:12px}
+.results-meta {display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
 .results-meta button {padding:8px 0 8px 10px;min-height:44px;background:none;border:0;font-size:12px;color:var(--ice)}
 .station-list {min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent;margin:0;padding:0 20px 12px;list-style:none}
 .station-row {display:grid;grid-template-columns:28px 1fr;align-items:center;position:relative;border-bottom:1px solid rgba(230,223,205,.065);border-radius:0}
-.station-number {font-variant-numeric:tabular-nums;font-size:11px;color:rgba(184,217,222,.45);align-self:start;padding-top:21px}
+.station-number {font-variant-numeric:tabular-nums;font-size:12px;color:rgba(184,217,222,.45);align-self:start;padding-top:21px}
 .station-select {width:100%;min-width:0;min-height:76px;padding:15px 12px 15px 7px;border:0;background:none;text-align:left;display:flex;flex-direction:column;gap:4px}
 .station-select strong {font-size:15px;font-weight:550;line-height:1.3;color:var(--paper)}
 .station-description {font-size:12px;color:var(--muted);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .station-detail {display:none}
-.signal-state {font-size:10px;color:var(--muted)}
+.signal-state {font-size:12px;color:var(--muted)}
 .signal-state:empty {display:none}
 .signal-state[data-state="untested"] {display:none}
 .station-row.is-current {background:linear-gradient(90deg,rgba(134,181,156,.1),transparent);border-radius:12px}
@@ -95,7 +95,7 @@ body.broadcast-app[data-keyboard="true"] .broadcast-head {visibility:hidden;poin
 .play-icon {display:block;width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-left:11px solid var(--paper);margin-left:3px}
 .radio-console:is([data-state="playing"],[data-buffer-state="buffering"]) .play-icon {width:12px;height:15px;margin:0;border:0;border-left:4px solid var(--paper);border-right:4px solid var(--paper)}
 .transport[aria-busy="true"] {border-color:rgba(230,160,74,.5)}
-.air-label {justify-self:end;font-size:9px;font-weight:500;letter-spacing:.03em;color:var(--muted);overflow-wrap:anywhere}
+.air-label {justify-self:end;font-size:12px;font-weight:500;letter-spacing:.01em;color:var(--muted);overflow-wrap:anywhere}
 .radio-console[data-state="playing"] .air-label {color:var(--green)}
 .radio-console[data-state="loading"] .air-label {color:var(--amber)}
 .radio-console[data-state="error"] .air-label {color:var(--red)}
@@ -111,13 +111,13 @@ body.broadcast-app[data-keyboard="true"] .broadcast-head {visibility:hidden;poin
 .signal-instrument {--signal-line:rgba(184,217,222,.09);--signal-ink:#b8d9de;--signal-fill:rgba(134,181,156,.075);min-width:0}
 .signal-instrument-head {display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
 .signal-instrument-head h2 {font-size:13px;font-weight:500;margin:0}
-.signal-instrument-head strong {font-size:10px;font-weight:500;color:var(--muted)}
+.signal-instrument-head strong {font-size:12px;font-weight:500;color:var(--muted)}
 .signal-instrument canvas {display:block;width:100%;height:48px}
 .signal-instrument[data-analysis="live"] {--signal-ink:#bce0ce}
 .signal-instrument[data-analysis="error"] {--signal-ink:#d34f3f}
 .signal-bands {display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
 .signal-bands > div {display:flex;align-items:center;gap:8px}
-.signal-bands span {font-size:11px;color:var(--muted)}
+.signal-bands span {font-size:12px;color:var(--muted)}
 .signal-bands i {display:block;height:3px;flex:1;background:rgba(184,217,222,.1);overflow:hidden}
 .signal-bands b {display:block;width:0;height:100%;background:var(--green)}
 .signal-instrument:not([data-analysis="live"]):not([data-analysis="paused"]) .signal-bands {display:none}
@@ -134,16 +134,16 @@ body.broadcast-app[data-keyboard="true"] .broadcast-head {visibility:hidden;poin
 .receiver-actions [aria-disabled="true"] {opacity:.4;pointer-events:none}
 .car-dock-options {display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .car-dock-control {flex-direction:column;gap:5px;min-height:66px}
-.car-dock-control small {font-size:10px;color:var(--muted)}
+.car-dock-control small {font-size:12px;color:var(--muted)}
 .car-dock-control[aria-pressed="true"] {border-color:rgba(134,181,156,.4);color:var(--green)}
-.car-message,.detail-label {font-size:11px;color:var(--muted);line-height:1.5}
+.car-message,.detail-label {font-size:12px;color:var(--muted);line-height:1.5}
 .station-facts {display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:24px 0;padding:20px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.station-facts dt {font-size:11px;color:var(--muted);margin-bottom:5px}
+.station-facts dt {font-size:12px;color:var(--muted);margin-bottom:5px}
 .station-facts dd {margin:0;font-size:13px;line-height:1.4}
 #broadcast-surfaces {font-family:var(--font-body);margin-top:24px}
 #broadcast-surfaces summary {min-height:44px;cursor:pointer;font-size:12px}
 #test-signals {min-height:44px;background:rgba(255,255,255,.04);border:1px solid var(--line);padding:8px 12px;margin:8px 0;font-size:12px}
-.directory-credit {display:inline-block;margin-top:20px;color:var(--muted);font-size:11px;line-height:1.5}
+.directory-credit {display:inline-block;margin-top:20px;color:var(--muted);font-size:12px;line-height:1.5}
 body.car-mode-active .radio-console {border-color:rgba(184,217,222,.4);box-shadow:0 24px 70px rgba(0,0,0,.5),0 0 32px rgba(134,181,156,.055)}
 body.car-mode-active .transport {min-width:58px;height:58px}
 body.car-mode-active .transport--play {width:72px;height:72px}
@@ -158,7 +158,7 @@ body.car-mode-active.car-mode-dim #broadcast-stars {opacity:.25}
 .radio-console[data-keyboard="true"] .receiver-art,.radio-console[data-keyboard="true"] .signal-mini,.radio-console[data-keyboard="true"] .air-label {display:none}
 .radio-console[data-keyboard="true"] .now-copy {grid-template-columns:1fr 44px;min-height:44px}
 .radio-console[data-keyboard="true"] #current-program {-webkit-line-clamp:1;font-size:14px}
-.radio-console[data-keyboard="true"] #current-name {font-size:11px}
+.radio-console[data-keyboard="true"] #current-name {font-size:12px}
 .radio-console[data-keyboard="true"] .transport-row {display:flex;justify-content:center;margin:2px 0}
 .radio-console[data-keyboard="true"] .transport {height:44px;min-width:44px;width:44px}
 .radio-console[data-keyboard="true"] .console-handle {flex-basis:44px;min-height:44px}
@@ -166,7 +166,7 @@ dialog {width:min(460px,calc(100vw - 24px));max-height:calc(var(--view-height) -
 dialog::backdrop {background:rgba(0,0,0,.65);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .car-text-panel,.install-sheet-panel {padding:24px}
 .car-text-head,.install-sheet-head {display:flex;align-items:start;justify-content:space-between;gap:14px}
-.car-text-head span,.install-sheet-head span {font-size:10px;color:var(--muted)}
+.car-text-head span,.install-sheet-head span {font-size:12px;color:var(--muted)}
 dialog h2 {font-size:20px;font-weight:500;line-height:1.25;margin:6px 0 24px}
 dialog button {min-height:44px;padding:10px 14px;border:1px solid var(--line);background:rgba(255,255,255,.055);font-size:13px}
 .car-text-head button,.install-sheet-head button {font-size:22px;min-width:44px;padding:5px}
@@ -174,6 +174,7 @@ dialog button {min-height:44px;padding:10px 14px;border:1px solid var(--line);ba
 #car-text-input {width:100%;min-height:48px;margin-top:10px;border:1px solid var(--line-strong);background:#0a0f11;padding:12px;color:var(--paper);font-size:16px}
 .car-text-preview {display:flex;flex-direction:column;gap:7px;padding:18px 0;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
 .car-text-preview strong {color:var(--paper)}
+.car-text-preview small {font-size:12px}
 .car-text-note {font-size:12px;line-height:1.4;color:var(--muted)}
 .car-text-actions {display:flex;justify-content:space-between;gap:12px}
 .install-sheet-panel li {margin:14px 0;font-size:14px;line-height:1.5}
@@ -188,7 +189,7 @@ dialog button {min-height:44px;padding:10px 14px;border:1px solid var(--line);ba
  .quick-tunes {gap:2px}.quick-tunes button {padding-inline:10px;font-size:12px}
  .player-controls {padding-inline:12px}.now-copy {gap:8px}
  .transport-row {gap:8px}.transports {gap:8px}.signal-mini {max-width:48px}
- .air-label {font-size:8px}.console-tabs button {gap:5px}
+ .air-label {font-size:12px}.console-tabs button {gap:5px}
  .more-pane {padding-inline:14px}
 }
 @media(max-height:550px) and (orientation:landscape) {
@@ -237,7 +238,7 @@ dialog button {min-height:44px;padding:10px 14px;border:1px solid var(--line);ba
 .dock-head .console-handle {width:auto;touch-action:none;border-radius:10px}
 .console-handle svg {width:16px;height:16px}
 .radio-console[data-expanded="false"] .console-handle svg {transform:rotate(180deg)}
-.car-mode-indicator {font-size:10px;color:var(--ice);border:1px solid var(--line-strong);border-radius:5px;padding:3px 7px}
+.car-mode-indicator {font-size:12px;color:var(--ice);border:1px solid var(--line-strong);border-radius:5px;padding:3px 7px}
 #search-toggle svg {width:16px;height:16px}
 #search-toggle[aria-expanded="true"] {color:var(--ice)}
 .discovery-tools {flex-shrink:0;padding:0 20px;background:transparent}
@@ -251,12 +252,12 @@ dialog button {min-height:44px;padding:10px 14px;border:1px solid var(--line);ba
 .discovery-tools .quick-tunes::-webkit-scrollbar {display:none}
 .station-search {padding:2px 0 10px}
 .radio-console .directory {display:flex;flex-direction:column;overflow:hidden}
-.directory .results-meta {flex-shrink:0;min-height:25px;margin:0 20px;font-size:10px;border:0}
+.directory .results-meta {flex-shrink:0;min-height:25px;margin:0 20px;font-size:12px;border:0}
 .station-select {padding-block:13px}
 .station-description {font-size:13px}
 .signal-description,.signal-explanation {color:var(--muted);font-size:13px;line-height:1.5;margin:16px 0 0}
 .signal-facts {display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0 0}
-.signal-facts dt {font-size:11px;color:var(--muted);margin-bottom:5px}
+.signal-facts dt {font-size:12px;color:var(--muted);margin-bottom:5px}
 .signal-facts dd {font-size:13px;margin:0;line-height:1.4}
 .signal-instrument-head h2 {font-size:12px}
 .signal-pane .signal-instrument-note {display:none}
@@ -283,7 +284,7 @@ body[data-sky="ready"] .beacon {cursor:default}
 #field-station {font-size:13px;color:var(--muted)}
 #field-program {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:21px;line-height:1.3;font-weight:500;margin:7px 0}
 #field-format {color:var(--muted);font-size:12px;line-height:1.5;margin:0;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
-.field-state {display:flex;justify-content:center;align-items:center;gap:7px;margin-top:12px;font-size:10px;color:var(--muted)}
+.field-state {display:flex;justify-content:center;align-items:center;gap:7px;margin-top:12px;font-size:12px;color:var(--muted)}
 .field-state i {width:4px;height:4px;background:var(--muted);border-radius:50%}
 #field-analysis {margin-left:8px;opacity:.75}
 .station-object[data-state="playing"] .field-state i {background:var(--green)}

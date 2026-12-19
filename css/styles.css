@@ -199,7 +199,7 @@ body::before {
 .nav-365.is-private:hover { color: var(--accent); background: none; }
 .link-card.is-private { pointer-events: none; }
 .link-card.is-private .link-icon, .link-card.is-private .link-copy { opacity: 0.42; }
-.private-note { margin-left: 0.45em; font-size: 0.68em; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-tertiary); }
+.private-note { margin-left: 0.45em; font-size: 0.75rem; font-weight: 400; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary); }
 .nav-drawer-private { display: flex; align-items: baseline; gap: 0.2em; padding: 14px 14px 14px 18px; font-size: 1rem; font-weight: 300; color: var(--text-tertiary); opacity: 0.42; cursor: default; }
 .effect-switch[aria-pressed="true"] { color: var(--accent); }
 .effect-switch .fx-icon { display: none; }
@@ -291,7 +291,7 @@ body.idle .time-meta {
 
 /* The theme button names itself ahead of the theme it's on, small and quiet; the background swap carries its word. */
 #theme-switch { gap: 5px; }
-.theme-kicker { font-weight: 400; font-size: 0.92em; color: var(--text-tertiary); }
+.theme-kicker { font-weight: 400; font-size: max(0.92em, 0.75rem); color: var(--text-tertiary); }
 #bg-swap-btn { gap: 5px; }
 .swap-label { font-weight: 500; }
 
@@ -443,9 +443,9 @@ body.nav-open .nav-drawer { transform: translateX(0); }
   cursor: pointer;
   color: var(--text-secondary);
   font-family: 'JetBrains Mono', monospace;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 400;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   text-align: left;
   transition: color var(--transition-fast), background var(--transition-fast);
@@ -841,7 +841,7 @@ html[data-directory-size="large"] { --home-text: 1.16; }
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-full);
   font-family: 'JetBrains Mono', monospace;
-  font-size: calc(0.8125rem * var(--home-text, 1));
+  font-size: max(0.75rem, calc(0.8125rem * var(--home-text, 1)));
   color: var(--text-secondary);
   transition: all var(--transition-fast);
 }
@@ -874,12 +874,12 @@ html[data-directory-size="large"] { --home-text: 1.16; }
   transition: border-color var(--transition-fast), background var(--transition-fast), transform var(--transition-base);
 }
 .home-way-name { font-size: calc(0.875rem * var(--home-text, 1)); font-weight: 500; color: var(--text-primary); }
-.home-way-line { font-family: 'JetBrains Mono', monospace; font-size: 0.56rem; line-height: 1.5; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-tertiary); }
+.home-way-line { font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; line-height: 1.4; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-secondary); }
 .home-way:hover, .home-way:focus-visible { border-color: var(--accent); background: var(--glass-highlight); transform: translateY(-2px); outline: none; }
 @media (max-width: 768px) {
   .home-ways { gap: 6px; }
   .home-way { padding: 8px 2px; border-radius: var(--radius-sm); }
-  .home-way-name { font-size: calc(0.78rem * var(--home-text, 1)); }
+  .home-way-name { font-size: max(0.75rem, calc(0.78rem * var(--home-text, 1))); }
   .home-way-line { display: none; }   /* names only on a phone */
 }
 
@@ -1036,9 +1036,13 @@ option {
    still don't fit). */
 @media (max-width: 480px) {
   .navbar .btn { padding-inline: 6px; }
+  /* the word buttons sit two pixels closer a side and the middle slot gives up its padding, so an iPhone keeps the
+     theme's name on the home bar now that Directory is on it; the two small icon buttons keep their width */
+  .navbar a.btn, #bg-swap-btn, #theme-switch { padding-inline: 4px; }
+  .navbar .nav-center { padding: 0; }
   .navbar .nav-crumb { margin-left: -5px; }
-  .navbar .nav-crumb-here { padding-right: 4px; }
-  #theme-switch, #bg-swap-btn { gap: 4px; }
+  .navbar .nav-crumb-here { padding-right: 2px; }
+  #theme-switch, #bg-swap-btn { gap: 3px; }
 }
 
 /* Page to page. Pages on this stylesheet hand off to each other with a view transition (Chrome/Edge 126+, Safari 18.2+;

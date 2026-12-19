@@ -18,8 +18,8 @@
     gap: 1rem;
     color: var(--surface-muted);
     cursor: pointer;
-    font-size: 0.62rem;
-    letter-spacing: 0.12em;
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
     list-style: none;
 }
 
@@ -40,7 +40,7 @@
 .radio-surfaces > summary b {
     margin-left: auto;
     color: var(--surface-muted);
-    font-size: 0.56rem;
+    font-size: 0.75rem;
     font-weight: 400;
 }
 
@@ -48,7 +48,7 @@
     margin: 0;
     padding: 0.15rem 0 0.9rem;
     color: var(--surface-muted);
-    font-size: 0.62rem;
+    font-size: 0.8125rem;
     line-height: 1.55;
 }
 
@@ -104,14 +104,14 @@
 
 .radio-surface-kind {
     color: var(--surface-accent);
-    font-size: 0.52rem;
-    letter-spacing: 0.11em;
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
 }
 
 .radio-surface-name {
     margin-top: 0.18rem;
     overflow-wrap: anywhere;
-    font-size: 0.72rem;
+    font-size: 0.875rem;
     font-weight: 400;
 }
 
@@ -119,7 +119,7 @@
     margin-top: 0.28rem;
     overflow: hidden;
     color: var(--surface-muted);
-    font-size: 0.55rem;
+    font-size: 0.75rem;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -127,15 +127,15 @@
 .radio-surface-detail {
     margin-top: 0.3rem;
     color: var(--surface-muted);
-    font-size: 0.56rem;
-    line-height: 1.4;
+    font-size: 0.75rem;
+    line-height: 1.45;
 }
 
 .radio-surface-status {
     color: var(--surface-muted);
-    font-size: 0.53rem;
+    font-size: 0.75rem;
     font-weight: 400;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.05em;
     white-space: nowrap;
 }
 
@@ -155,7 +155,7 @@
     margin: 0;
     padding: 1rem 0;
     color: var(--surface-muted);
-    font-size: 0.62rem;
+    font-size: 0.8125rem;
 }
 
 @keyframes surface-pulse {

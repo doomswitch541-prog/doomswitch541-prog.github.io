@@ -3,7 +3,7 @@
    Shared photos are put straight into the page's own storage on the phone and handed to the
    page; nothing is sent anywhere. Scope: /scrub/ only, the rest of RG HQ is untouched. */
 
-const VERSION = 'scrub-20261219b';
+const VERSION = 'scrub-20261219d';
 const FILES = [
     '/scrub/',
     '/scrub/help/',
@@ -18,7 +18,6 @@ const FILES = [
     '/scrub/sample.js',
     '/scrub/art/sea.jpg',
     '/scrub/fonts/manrope.woff2',
-    '/scrub/fonts/cormorant-italic-600.woff2',
     '/scrub/manifest.webmanifest',
     '/scrub/icons/scrub-32.png',
     '/scrub/icons/scrub-180.png',

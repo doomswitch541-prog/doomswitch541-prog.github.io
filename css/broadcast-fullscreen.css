@@ -21,7 +21,7 @@ body.broadcast-immersive .radio-console[data-expanded="false"] .dock-head {grid-
 body.broadcast-immersive .radio-console[data-expanded="false"] .console-handle {width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:50%}
 body.broadcast-immersive .radio-console[data-expanded="false"] :is(.receiver-art,.bookmark,.signal-mini,.air-label,.console-tabs,.car-mode-indicator,#dock-toggle-label) {display:none}
 body.broadcast-immersive .radio-console[data-expanded="false"] #current-name {font-size:12px}
-body.broadcast-immersive .radio-console[data-expanded="false"] #current-program {font-size:11px;font-weight:400;-webkit-line-clamp:1}
+body.broadcast-immersive .radio-console[data-expanded="false"] #current-program {font-size:12px;font-weight:400;-webkit-line-clamp:1}
 @media(max-width:380px) {
  body.broadcast-immersive .radio-console[data-expanded="false"] {gap:3px;padding:5px}
  body.broadcast-immersive .radio-console[data-expanded="false"] .transports {gap:2px}

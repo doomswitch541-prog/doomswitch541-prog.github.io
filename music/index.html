@@ -96,10 +96,10 @@
         }
         .gallery-item .page-tag {
             font-family: 'JetBrains Mono', monospace;
-            font-size: 0.62rem;
-            letter-spacing: 0.14em;
+            font-size: 0.75rem;
+            letter-spacing: 0.1em;
             text-transform: uppercase;
-            color: var(--text-tertiary);
+            color: var(--text-secondary);
         }
         /* A card with a picture: a still of the piece itself fills the card, its name and line sit on a shade at the foot. */
         .gallery-grid:has(.has-shot) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 330px)); justify-content: center; }   /* columns centered, whatever the count */
@@ -125,7 +125,7 @@
             .gallery-grid:has(.has-shot) { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); }
             .gallery-item.has-shot .gallery-link { padding: var(--space-md); }
             .gallery-item.has-shot .page-title { font-size: 1.15rem; }
-            .gallery-item.has-shot .page-tag { font-size: 0.66rem; }
+            .gallery-item.has-shot .page-tag { font-size: 0.75rem; }
         }
     </style>
 </head>

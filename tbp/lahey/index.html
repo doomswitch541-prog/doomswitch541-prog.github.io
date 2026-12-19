@@ -419,8 +419,8 @@
             padding: .58rem .85rem;
             border-radius: 999px;
             color: rgba(229,217,184,.48);
-            font-size: .49rem;
-            letter-spacing: .11em;
+            font-size: .75rem;
+            letter-spacing: .06em;
             text-decoration: none;
         }
 
@@ -520,7 +520,7 @@
             --trailer-green: #0c1424; --deep-green: #060a14; --paper: #e4dcc6; --paper-dim: #8b90a0; --amber: #b98a2f; --amber-hot: #d9a441; --brown: #060a14;
             --menu-accent: #d9a441; --menu-ink: #e4dcc6; --menu-line: rgba(196, 202, 216, 0.22); --menu-bg: rgba(6, 10, 20, 0.97); --menu-font: 'IBM Plex Mono', monospace;
         }
-        :root { --type-label: clamp(0.64rem, 0.56rem + 0.2vw, 0.72rem); }
+        :root { --type-label: clamp(0.75rem, 0.69rem + 0.2vw, 0.8125rem); }
         :root[data-state='pocket'] { --state-now: var(--state-pocket); }
         :root[data-state='watch'] { --state-now: var(--state-watch); }
         :root[data-state='alert'] { --state-now: var(--state-alert); }
@@ -539,7 +539,7 @@
         body::after { opacity: 0.5; mix-blend-mode: normal; background-image: repeating-linear-gradient(0deg, rgba(2, 6, 24, 0.3) 0 1px, rgba(2, 6, 24, 0) 1px 3px); }   /* scanlines, still */
 
         /* top band */
-        .bureau-line { padding: 0.75rem 1rem; border: 0; border-bottom: 1px solid var(--color-line-strong); background: linear-gradient(180deg, rgba(12, 20, 36, 0.92), rgba(12, 20, 36, 0.5)); color: var(--color-text-muted); font-size: clamp(0.6rem, 1vw, 0.7rem); font-variant-numeric: tabular-nums; }
+        .bureau-line { padding: 0.75rem 1rem; border: 0; border-bottom: 1px solid var(--color-line-strong); background: linear-gradient(180deg, rgba(12, 20, 36, 0.92), rgba(12, 20, 36, 0.5)); color: var(--color-text-muted); font-size: clamp(0.75rem, 1vw, 0.8rem); letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
         .bureau-line strong { color: var(--amber-hot); }
         .bureau-line span:last-child { color: var(--color-text); }
 
@@ -555,13 +555,13 @@
         h1 span { text-shadow: none; }
         .seal { border-color: var(--color-line-strong); }
         .byline blockquote { color: var(--color-text); }
-        .byline cite { font-size: var(--type-label); }
+        .byline cite { font-size: var(--type-label); letter-spacing: 0.06em; }
 
         /* the scene: the title on the left, the dial (the one anchor) on the right, the status band across under both */
         .hero { grid-template-rows: 1fr auto; row-gap: clamp(0.9rem, 2.4vh, 1.8rem); border-bottom: 0; }
         .report-copy { grid-column: 1; grid-row: 1; border-right: 1px solid var(--color-line); }
         .station { display: contents; }
-        .station-label { position: static; inset: auto; grid-column: 2; grid-row: 1; justify-self: end; align-self: center; transform: none; writing-mode: vertical-rl; padding-left: 0.7rem; border-left: 1px solid var(--color-line); color: var(--color-text-muted); font-size: clamp(0.56rem, 0.8vw, 0.64rem); }
+        .station-label { position: static; inset: auto; grid-column: 2; grid-row: 1; justify-self: end; align-self: center; transform: none; writing-mode: vertical-rl; padding-left: 0.7rem; border-left: 1px solid var(--color-line); color: var(--color-text-muted); font-size: 0.75rem; letter-spacing: 0.1em; }
 
         /* the dial. The face, the ground outside the tick ring, the blank below the sweep, the marker at the
            pocket (62), heavier ticks at the quarters, a tick every five. The banded scale is .gauge-arc, over these. */
@@ -581,7 +581,7 @@
             box-shadow: 0 0 0 6px var(--color-navy), 0 0 0 7px var(--color-line);
         }
         /* the scale's two end labels, each at its own end of the scale */
-        .gauge::before, .gauge::after { left: auto; right: 72%; transform: none; color: var(--color-text-muted); font-size: clamp(0.56rem, 0.9vw, 0.66rem); letter-spacing: 0.14em; }
+        .gauge::before, .gauge::after { left: auto; right: 72%; transform: none; color: var(--color-text-muted); font-size: 0.75rem; letter-spacing: 0.08em; }
         .gauge::before { top: 0; }
         .gauge::after { top: auto; bottom: 0; color: var(--amber-hot); }
         /* the banded scale: all four bands, dimmed past the needle */
@@ -597,7 +597,7 @@
         .needle { width: 47%; height: 3px; margin-top: -1px; background: linear-gradient(90deg, rgba(228, 220, 198, 0.2), #e4dcc6 36%); box-shadow: none; }
         .gauge-center { border: 1px solid var(--color-line-strong); border-top-color: rgba(255, 214, 140, calc(0.22 + var(--pressure) * 0.0076)); color: var(--state-now); background: #0d1526; box-shadow: none; font-variant-numeric: tabular-nums; transition: color var(--motion-base) var(--ease-enter), border-color var(--motion-base) ease-out; }
         /* the unit, in the one wedge of the face the needle never crosses */
-        .gauge-unit { top: 50%; bottom: auto; right: 64%; width: min-content; transform: translateY(-50%); color: var(--color-text-muted); font-size: clamp(0.56rem, 0.82vw, 0.62rem); line-height: 1.55; text-align: right; }
+        .gauge-unit { top: 50%; bottom: auto; right: 64%; width: min-content; transform: translateY(-50%); color: var(--color-text-muted); font-size: 0.75rem; letter-spacing: 0.08em; line-height: 1.4; text-align: right; }
 
         /* the bottom status band (the lower third): the forecast's name, what's said beside it,
            and the title capsule in the library's own format at the far end */
@@ -630,6 +630,9 @@
 
         /* a wide screen holds the whole desk at once: the title gives way to the height that's there, and the
            slider and keys sit clear of the row of links */
+        /* phones: at the 12px label size the top line, the byline and the slider's label keep to one row each */
+        @media (max-width: 520px) { .bureau-line { letter-spacing: 0; gap: 0.6rem; padding-inline: 0.75rem; } .bureau-line span:last-child { white-space: nowrap; } .byline cite { letter-spacing: 0.02em; } .pressure-control label { letter-spacing: 0.06em; } }
+        @media (max-width: 400px) { .sitenav .navlink { padding-inline: .6rem; } }   /* the nav row stays whole on a 360 screen */
         @media (min-width: 851px) {
             .shell { display: flex; flex-direction: column; padding-bottom: max(5.4rem, calc(env(safe-area-inset-bottom) + 5rem)); }
             .hero { flex: 1 1 auto; min-height: 0; }

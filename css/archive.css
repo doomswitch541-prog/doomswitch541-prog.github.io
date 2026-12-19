@@ -37,6 +37,10 @@
     text-shadow: var(--archive-shadow);
 }
 
+/* Archive page legibility: its label at 12px, the masthead a weight heavier, the reading lines at about 16px.
+   (The Books page next door sets its own in the block at the end of this file.) */
+.archive-overline { font-size: 0.75rem; letter-spacing: 0.12em; }
+
 /* Archive category */
 .archive-category-mast {
     display: grid;
@@ -65,6 +69,9 @@
     line-height: 1.65;
     text-shadow: var(--archive-shadow);
 }
+
+.archive-category-mast h1 { font-weight: 300; letter-spacing: -0.06em; }
+.archive-category-mast > p:last-child { font-size: 1.05rem; line-height: 1.6; }
 
 .archive-collections {
     border-top: 1px solid var(--archive-rule);
@@ -106,8 +113,8 @@
 .archive-collection-copy > span {
     max-width: 33rem;
     color: var(--text-secondary);
-    font-size: 0.82rem;
-    line-height: 1.6;
+    font-size: 1rem;
+    line-height: 1.55;
     text-shadow: var(--archive-shadow);
 }
 
@@ -624,7 +631,7 @@
     }
 
     .archive-collection-copy strong { font-size: 2.15rem; }
-    .archive-collection-copy > span { font-size: 0.75rem; }
+    .archive-collection-copy > span { font-size: 0.95rem; }
 
     .books-feature {
         gap: 3.7rem;
@@ -716,9 +723,9 @@
 .books-history-empty,
 .books-noscript,
 .books-foot { font-size: 0.8rem; line-height: 1.7; }
-.books-powered { font-size: 0.72rem; }
+.books-powered { font-size: 0.75rem; }
 
-.books-cover-fallback { font-size: 0.66rem; }
+.books-cover-fallback { font-size: 0.75rem; letter-spacing: 0.1em; }
 .books-cover-fallback strong { font-family: var(--books-serif); letter-spacing: -0.03em; }
 
 @media (max-width: 600px) {
@@ -731,7 +738,7 @@
         padding: 1.05rem 0;
     }
     .books-history-spine { grid-area: spine; height: auto; align-self: stretch; }
-    .books-history-date { grid-area: date; font-size: 0.72rem; }
+    .books-history-date { grid-area: date; font-size: 0.75rem; }
     .books-history-copy { grid-area: copy; }
     .books-history-copy span { display: block; }
     .books-history-arrow { grid-area: arrow; min-width: 36px; }
