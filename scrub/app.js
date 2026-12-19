@@ -80,6 +80,13 @@ const dockGo = $('dock-go');
 const dockSample = $('dock-sample');
 let dockTarget = null;
 let targetSeen = true;
+let titleSeen = true;
+// the screen's title rides along in the dock above its button as soon as the title itself scrolls away:
+// "Clean your photos" above Choose photos, and once it's clean, "Photo cleaned" above Save
+const titleWatch = new IntersectionObserver((entries) => {
+    for (const e of entries) titleSeen = e.isIntersecting;
+    syncDock();
+});
 const dockWatch = new IntersectionObserver((entries) => {
     for (const e of entries) targetSeen = e.isIntersecting;
     syncDock();
@@ -87,6 +94,10 @@ const dockWatch = new IntersectionObserver((entries) => {
 
 function watchDock() {
     dockWatch.disconnect();
+    titleWatch.disconnect();
+    titleSeen = true;
+    const titleEl = !$('home').hidden ? $('home-title') : !$('results').hidden ? $('r-title') : null;
+    if (titleEl) titleWatch.observe(titleEl);
     dockTarget = !$('home').hidden ? $('choose') : !$('results').hidden && !$('go').hidden ? $('go') : null;
     targetSeen = true;
     if (dockTarget) dockWatch.observe(dockTarget);
@@ -104,6 +115,17 @@ function syncDock() {
     else if (dockTarget) dockGo.innerHTML = $('go').innerHTML;
     dockGo.disabled = !home && $('go').disabled;
     dockGo.classList.toggle('ready', !home && $('go').classList.contains('ready'));
+    const ready = !home && !!dockTarget && $('results').dataset.phase === 'clean' && $('go').classList.contains('ready');
+    const head = (home || ready) && !titleSeen;
+    dock.classList.toggle('has-head', head);
+    $('dock-head').setAttribute('aria-hidden', String(!head));
+    if (head) {
+        $('dock-lock').hidden = !home;
+        $('dock-tick').hidden = home;
+        $('dock-title').textContent = home ? $('home-title').textContent : $('r-title').textContent.replace(/\s*✓$/, '');
+        $('dock-sub').textContent = home ? 'Nothing is uploaded'
+            : /^Download/.test($('go').textContent.trim()) ? 'Ready to download' : 'Ready to save';
+    }
 }
 
 dockGo.addEventListener('click', () => (dockTarget === $('choose') ? $('picker').click() : $('go').click()));

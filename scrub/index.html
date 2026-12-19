@@ -8,6 +8,7 @@
     <meta name="description" content="Removes the hidden info phones put in photos and videos, right on your phone. Nothing is uploaded, and the person who made this page can't see your photos or who visits.">
     <meta name="theme-color" content="#ebeae6" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)">
+    <script src="/scrub/theme-boot.js"></script>
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="RG HQ">
     <meta property="og:title" content="Photo Scrubber — RG HQ">
@@ -29,10 +30,12 @@
     <link rel="preload" href="/scrub/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/scrub/vendor/augmented-ui/augmented-ui.min.css">
     <link rel="stylesheet" href="/scrub/scrub.css">
+    <script src="/scrub/theme.js" defer></script>
     <script type="module" src="/scrub/app.js"></script>
 </head>
 <body>
     <main>
+        <div class="top"><button type="button" class="ms-toggle" id="theme-toggle" role="switch" aria-checked="false" aria-label="Night mode"><span class="ms-track"></span><span class="ms-glow"></span><span class="ms-knob"><canvas></canvas></span></button></div>
         <section class="home" id="home" aria-labelledby="home-title">
             <h1 id="home-title" tabindex="-1">Clean your photos</h1>
             <p class="lede">Removes the hidden info phones put in photos and videos, like where they were taken.</p>
@@ -195,6 +198,7 @@
     </main>
 
     <div class="dock" id="dock" role="region" aria-label="Quick actions" inert>
+        <div class="dock-head-wrap" id="dock-head" aria-hidden="true"><p class="dock-head"><span class="dock-head-in"><span class="dock-lock" id="dock-lock" aria-hidden="true" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="tick" id="dock-tick" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m7.4 12.4 3.1 3.1 6.1-6.6"/></svg></span><span class="dock-title" id="dock-title">Photo cleaned</span><span class="dock-sub" id="dock-sub">Ready to save</span></span></p></div>
         <div class="lit-wrap dock-lit"><button type="button" class="lit" id="dock-go"><span>Choose photos</span></button></div>
         <button type="button" class="pill dock-sample" id="dock-sample">Try a sample</button>
     </div>

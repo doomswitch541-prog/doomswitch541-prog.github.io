@@ -8,6 +8,7 @@
     <meta name="description" content="What Photo Scrubber removes, who can see what, and how to save your clean copy.">
     <meta name="theme-color" content="#ebeae6" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)">
+    <script src="/scrub/theme-boot.js"></script>
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="RG HQ">
     <meta property="og:title" content="Help — Photo Scrubber">
@@ -24,10 +25,14 @@
     <link rel="preload" href="/scrub/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/scrub/vendor/augmented-ui/augmented-ui.min.css">
     <link rel="stylesheet" href="/scrub/scrub.css">
+    <script src="/scrub/theme.js" defer></script>
 </head>
 <body class="help">
     <main>
-        <a class="pill back" href="/scrub/">← Photo Scrubber</a>
+        <div class="top">
+            <a class="pill back" href="/scrub/">← Photo Scrubber</a>
+            <button type="button" class="ms-toggle" id="theme-toggle" role="switch" aria-checked="false" aria-label="Night mode"><span class="ms-track"></span><span class="ms-glow"></span><span class="ms-knob"><canvas></canvas></span></button>
+        </div>
 
         <h1>Help</h1>
         <p class="intro">Photo Scrubber removes the hidden info that phones and apps put inside photos and videos. Here's exactly what it does, and what it doesn't.</p>
