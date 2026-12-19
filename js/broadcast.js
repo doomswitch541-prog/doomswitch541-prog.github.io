@@ -91,6 +91,19 @@ const KZAP = {
     tags: 'sacramento,true rock,classic rock,new music', hls: false, lastcheckok: true, source: 'official',
     description: "Sacramento's listener-supported true-rock signal, mixing deep favorites with new music."
 };
+const FOUR_O_PODCAST = {
+    stationuuid: 'official-4o-podcast',
+    name: '4o Resonance Hour',
+    url_resolved: '/music/broadcast/audio/4o-latest.m4a',
+    homepage: '',
+    countrycode: 'US', codec: 'AAC', bitrate: 64,
+    tags: '4o,resonance hour,podcast,talk,local voice', hls: false, lastcheckok: true, source: 'official',
+    local_loop: true,
+    swing_cues: '/music/broadcast/audio/4o-latest-cues.json',
+    swing_pct: 35,
+    episode_date: '2026-12-17',
+    description: '4o Resonance Hour (2026-12-17) — broadcast with live per-sentence cadence variance.'
+};
 const CURATED_TOP_STATIONS = [
     BEHIND_THE_SCHEMES,
     OFFICIAL_NEWS_STATIONS[0],
@@ -304,6 +317,7 @@ const CATEGORY_STATIONS = [
     }
 ];
 const PERSONAL_STATIONS = [
+    FOUR_O_PODCAST,
     BEHIND_THE_SCHEMES,
     CAPRADIO_NEWS,
     CAPRADIO_MUSIC,
@@ -355,6 +369,8 @@ function replaceReceiverAudio() {
     replacement.volume = previous.volume;
     replacement.muted = previous.muted;
     replacement.playbackRate = previous.playbackRate;
+    replacement.loop = previous.loop;
+    applyPitchPreserve(replacement);
     receiverAudioEvents?.abort();
     previous.pause();
     previous.removeAttribute('src');
@@ -418,6 +434,110 @@ let stationRequestRun = 0;
 let nowPlayingRun = 0;
 let nowPlayingTimer = null;
 let mediaSessionMessageIndex = 0;
+const swingCuesCache = new Map();
+let activeSwingCues = null;
+let activeSwingCueIndex = -1;
+let activeSwingRate = 1;
+let swingWatchTimer = null;
+let swingLoadRun = 0;
+
+function applyPitchPreserve(el) {
+    if (!el) return;
+    try { el.preservesPitch = true; } catch {}
+    try { el.webkitPreservesPitch = true; } catch {}
+    try { el.mozPreservesPitch = true; } catch {}
+}
+
+function stopSwingWatch() {
+    if (swingWatchTimer !== null) {
+        window.clearInterval(swingWatchTimer);
+        swingWatchTimer = null;
+    }
+}
+
+function rollSwingRate(swingPct = 35) {
+    const s = Math.max(10, Math.min(60, Number(swingPct) || 35)) / 100;
+    return Math.round(Math.max(0.6, Math.min(2.0, 1 - s + Math.random() * 2 * s)) * 100) / 100;
+}
+
+function cueIndexAt(cues, timeSec) {
+    let lo = 0;
+    let hi = cues.length - 1;
+    let ans = 0;
+    while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (cues[mid] <= timeSec + 0.04) {
+            ans = mid;
+            lo = mid + 1;
+        } else {
+            hi = mid - 1;
+        }
+    }
+    return ans;
+}
+
+function stepSwingCue(force = false) {
+    if (!currentStation?.swing_cues || !activeSwingCues?.length) return;
+    if (!force && audio.paused) return;
+    const idx = cueIndexAt(activeSwingCues, audio.currentTime || 0);
+    if (!force && idx === activeSwingCueIndex) return;
+    activeSwingCueIndex = idx;
+    activeSwingRate = rollSwingRate(currentStation.swing_pct);
+    applyPitchPreserve(audio);
+    try { audio.playbackRate = activeSwingRate; } catch {}
+    const swingPct = currentStation.swing_pct || 35;
+    const epDate = currentStation.episode_date || '2026-12-17';
+    currentProgramLabel.textContent = 'NOW PLAYING';
+    currentProgram.textContent = `${currentStation.name}  ·  ${epDate}  ·  🎲 ${activeSwingRate.toFixed(2)}×`;
+    currentProgramNote.textContent = `PER-SENTENCE CADENCE ±${swingPct}%  /  LINE ${idx + 1} OF ${activeSwingCues.length}`;
+    currentProgram.closest('.program-readout').dataset.state = 'live';
+    updateMediaSession(currentStation, `${currentStation.name} · ${epDate}`);
+}
+
+function startSwingWatch() {
+    stopSwingWatch();
+    if (!currentStation?.swing_cues) return;
+    swingWatchTimer = window.setInterval(() => stepSwingCue(false), 120);
+}
+
+async function prepareStationSwing(station) {
+    swingLoadRun += 1;
+    const run = swingLoadRun;
+    stopSwingWatch();
+    activeSwingCues = null;
+    activeSwingCueIndex = -1;
+    activeSwingRate = 1;
+
+    if (!station?.swing_cues) {
+        audio.loop = false;
+        try { audio.playbackRate = 1; } catch {}
+        return;
+    }
+
+    audio.loop = Boolean(station.local_loop);
+    applyPitchPreserve(audio);
+    const url = station.swing_cues;
+    if (swingCuesCache.has(url)) {
+        activeSwingCues = swingCuesCache.get(url);
+        stepSwingCue(true);
+        if (!audio.paused) startSwingWatch();
+        return;
+    }
+    try {
+        const res = await fetch(url, { headers: { Accept: 'application/json' } });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (run !== swingLoadRun || currentStation?.stationuuid !== station.stationuuid) return;
+        const clean = Array.isArray(data) ? data.filter(n => typeof n === 'number' && Number.isFinite(n)) : [];
+        if (!clean.length) return;
+        swingCuesCache.set(url, clean);
+        activeSwingCues = clean;
+        stepSwingCue(true);
+        if (!audio.paused) startSwingWatch();
+    } catch {
+        // Fallback: plays smoothly at 1.0x if cue file cannot be read.
+    }
+}
 let mediaSessionProgramTitle = '';
 let mediaSessionMessageTimer = null;
 let mediaSessionMessageChangedAt = 0;
@@ -542,7 +662,7 @@ function sanitizeStations(items, limit = RESULT_LIMIT) {
         const stream = String(station.url_resolved || '');
         const uuid = String(station.stationuuid || '');
         if (!uuid || !String(station.name || '').trim()) return false;
-        if (!stream.startsWith('https://')) return false;
+        if (!stream.startsWith('https://') && !stream.startsWith('/')) return false;
         if ((Number(station.hls) === 1 || station.hls === true) && !supportsNativeHls) return false;
         if (Number(station.lastcheckok) !== 1 && station.lastcheckok !== true) return false;
         if (seenUuids.has(uuid) || seenStreams.has(stream)) return false;
@@ -1088,6 +1208,10 @@ function compactStation(station) {
         description: station.description || '',
         now_playing: station.now_playing || null,
         source: station.source || 'radio-browser',
+        local_loop: Boolean(station.local_loop),
+        swing_cues: station.swing_cues || '',
+        swing_pct: Number(station.swing_pct) || 0,
+        episode_date: station.episode_date || '',
         hls: Number(station.hls) === 1 || station.hls === true,
         geo_lat: station.geo_lat !== null && station.geo_lat !== '' && Number.isFinite(Number(station.geo_lat))
             ? Number(station.geo_lat) : null,
@@ -1578,6 +1702,7 @@ function setCurrentStation(station, index = stations.findIndex(item => item.stat
     currentQuality.textContent = stationQuality(station);
     currentSource.textContent = stationSource(station);
     startNowPlayingUpdates(station);
+    void prepareStationSwing(station);
     favoriteToggle.disabled = false;
     const shareSlot = topStationIndex(station);
     const hasShareCard = shareSlot >= 0;
@@ -1927,12 +2052,17 @@ function bindReceiverAudio() {
         });
         setPlayerState('playing', 'ON AIR', `Playing ${currentStation?.name || 'station'}.`);
         reportMediaSurface(currentStation, 'ready', 'ON AIR', 'Playable audio confirmed by the main receiver.');
+        if (currentStation?.swing_cues) {
+            stepSwingCue(activeSwingCueIndex < 0);
+            startSwingWatch();
+        }
         if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
     });
 
     listen('timeupdate', () => {
         const progressed = audio.currentTime > lastPlaybackTime;
         lastPlaybackTime = audio.currentTime;
+        if (currentStation?.swing_cues) stepSwingCue(false);
         if (progressed && currentStation && playbackIntent === 'playing' && !audio.paused
             && audio.readyState >= 3 && nowPlaying.dataset.state === 'loading') {
             playPending = false;
@@ -1943,6 +2073,7 @@ function bindReceiverAudio() {
     });
 
     listen('pause', () => {
+        stopSwingWatch();
         if (!currentStation || playPending || nowPlaying.dataset.state === 'error') return;
         playbackIntent = 'paused';
         if (nowPlaying.dataset.state !== 'paused') {
