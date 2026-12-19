@@ -98,18 +98,20 @@ const FOUR_O_EPISODES = [
     { date: '2026-11-27', shortDate: '11-27', url: '/music/broadcast/audio/4o-2026-11-27.m4a', cues: '/music/broadcast/audio/4o-2026-11-27-cues.json' },
     { date: '2026-11-25', shortDate: '11-25', url: '/music/broadcast/audio/4o-2026-11-25.m4a', cues: '/music/broadcast/audio/4o-2026-11-25-cues.json' }
 ];
-const FOUR_O_PODCAST = {
-    stationuuid: 'official-4o-podcast',
-    name: '4o Resonance Hour',
-    url_resolved: FOUR_O_EPISODES[0].url,
+const RESONANCE_HOUR_STATIONS = FOUR_O_EPISODES.map((ep, idx) => ({
+    stationuuid: idx === 0 ? 'official-4o-podcast' : `official-4o-podcast-${ep.date}`,
+    name: `4o Resonance Hour — ${ep.date}`,
+    url_resolved: ep.url,
     homepage: '',
     countrycode: 'US', codec: 'AAC', bitrate: 64,
     tags: '4o,resonance hour,podcast,talk,local voice', hls: false, lastcheckok: true, source: 'official',
     episodes: FOUR_O_EPISODES,
-    swing_cues: FOUR_O_EPISODES[0].cues,
-    episode_date: FOUR_O_EPISODES[0].date,
-    description: '4o Resonance Hour — 5-episode rotation (1.30× pace) with live per-sentence cadence variance.'
-};
+    episode_index: idx,
+    swing_cues: ep.cues,
+    episode_date: ep.date,
+    description: `Episode ${idx + 1} of ${FOUR_O_EPISODES.length} (${ep.date}) · 1.30× pace with live per-sentence cadence variance.`
+}));
+const FOUR_O_PODCAST = RESONANCE_HOUR_STATIONS[0];
 const CURATED_TOP_STATIONS = [
     BEHIND_THE_SCHEMES,
     OFFICIAL_NEWS_STATIONS[0],
@@ -334,7 +336,7 @@ const PERSONAL_STATIONS = [
         .map(uuid => CATEGORY_STATIONS.find(station => station.stationuuid === uuid))
 ].filter(Boolean);
 const ALL_CURATED_STATIONS = [...new Map(
-    [...CURATED_TOP_STATIONS, ...PERSONAL_STATIONS, ...CATEGORY_STATIONS].map(station => [station.stationuuid, station])
+    [...CURATED_TOP_STATIONS, ...PERSONAL_STATIONS, ...RESONANCE_HOUR_STATIONS, ...CATEGORY_STATIONS].map(station => [station.stationuuid, station])
 ).values()];
 
 const LEGACY_TOP_STATION_REPLACEMENTS = new Map([
@@ -470,7 +472,8 @@ let podcastBasePace = (() => {
 function activeEpisodeFor(station) {
     const eps = station?.episodes;
     if (!Array.isArray(eps) || !eps.length) return null;
-    const idx = ((podcastEpisodeIndex % eps.length) + eps.length) % eps.length;
+    const rawIdx = Number.isInteger(station.episode_index) ? station.episode_index : podcastEpisodeIndex;
+    const idx = ((rawIdx % eps.length) + eps.length) % eps.length;
     return { ep: eps[idx], index: idx, total: eps.length };
 }
 
@@ -544,12 +547,12 @@ function renderPodcastReadout(idx, totalLines) {
     const epTag = info ? `EP ${info.index + 1}/${info.total}` : '';
     const varTag = varianceEnabled ? `🎲 ${activeSwingRate.toFixed(2)}×` : `${podcastBasePace.toFixed(2)}×`;
     currentProgramLabel.textContent = 'NOW PLAYING';
-    currentProgram.textContent = [currentStation.name, epDate, varTag].filter(Boolean).join('  ·  ');
+    currentProgram.textContent = ['4o Resonance Hour', epDate, varTag].filter(Boolean).join('  ·  ');
     currentProgramNote.textContent = varianceEnabled
         ? `${epTag ? epTag + '  /  ' : ''}CADENCE VARIANCE ON  /  LINE ${idx + 1} OF ${totalLines}`
         : `${epTag ? epTag + '  /  ' : ''}STEADY PACE  /  LINE ${idx + 1} OF ${totalLines}`;
     currentProgram.closest('.program-readout').dataset.state = 'live';
-    updateMediaSession(currentStation, `${currentStation.name} · ${epDate}`);
+    updateMediaSession(currentStation, `4o Resonance Hour · ${epDate}`);
 }
 
 function stepSwingCue(force = false) {
@@ -578,6 +581,9 @@ async function prepareStationSwing(station) {
     activeSwingCues = null;
     activeSwingCueIndex = -1;
     activeSwingRate = 1;
+    if (Number.isInteger(station?.episode_index)) {
+        podcastEpisodeIndex = station.episode_index;
+    }
     updatePodcastControlsUi();
 
     const cuesUrl = effectiveStationCues(station);
@@ -612,22 +618,14 @@ async function prepareStationSwing(station) {
 }
 
 function switchPodcastEpisode(nextIndex, { autoPlay = true } = {}) {
-    podcastEpisodeIndex = ((nextIndex % FOUR_O_EPISODES.length) + FOUR_O_EPISODES.length) % FOUR_O_EPISODES.length;
+    podcastEpisodeIndex = ((nextIndex % RESONANCE_HOUR_STATIONS.length) + RESONANCE_HOUR_STATIONS.length) % RESONANCE_HOUR_STATIONS.length;
     updatePodcastControlsUi();
-    const target = FOUR_O_PODCAST;
-    const ep = FOUR_O_EPISODES[podcastEpisodeIndex];
-    target.url_resolved = ep.url;
-    target.swing_cues = ep.cues;
-    target.episode_date = ep.date;
-    if (currentStation?.stationuuid === target.stationuuid) {
-        audio.pause();
-        audio.dataset.uuid = '';
-        audio.src = ep.url;
-        void prepareStationSwing(target);
-        if (autoPlay) void playStation(target, currentIndex);
-    } else if (autoPlay) {
-        const idx = stations.findIndex(item => item.stationuuid === target.stationuuid);
+    const target = RESONANCE_HOUR_STATIONS[podcastEpisodeIndex];
+    const idx = stations.findIndex(item => item.stationuuid === target.stationuuid);
+    if (autoPlay) {
         void playStation(target, idx);
+    } else {
+        setCurrentStation(target, idx);
     }
 }
 let mediaSessionProgramTitle = '';
@@ -1587,6 +1585,7 @@ function setActivePreset(name = '') {
 function requestForPreset(preset) {
     if (preset === 'top20') return { kind: 'top20' };
     if (preset === 'personal') return { kind: 'personal' };
+    if (preset === 'resonance') return { kind: 'resonance' };
     if (preset === 'news') return { kind: 'news' };
     if (preset === 'conspiracy') return { kind: 'conspiracy' };
     if (preset === 'rock') return { kind: 'rock' };
@@ -1617,6 +1616,8 @@ async function loadStations(request = lastRequest) {
         label = 'TOP 20';
     } else if (request.kind === 'personal') {
         label = 'PERSONAL';
+    } else if (request.kind === 'resonance') {
+        label = 'RESONANCE HOUR';
     } else if (request.kind === 'news') {
         label = 'NEWS DESK';
     } else if (request.kind === 'conspiracy') {
@@ -1648,6 +1649,8 @@ async function loadStations(request = lastRequest) {
             data = CURATED_TOP_STATIONS;
         } else if (request.kind === 'personal') {
             data = PERSONAL_STATIONS;
+        } else if (request.kind === 'resonance') {
+            data = RESONANCE_HOUR_STATIONS;
         } else if (request.kind === 'news') {
             const responses = await Promise.allSettled(NEWS_TERMS.map(term => radioBrowser(
                 `/json/stations/search?name=${encodeURIComponent(term)}&countrycode=US&is_https=true&hidebroken=true&order=clickcount&reverse=true&limit=9`
