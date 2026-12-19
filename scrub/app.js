@@ -109,7 +109,8 @@ function syncDock() {
     const ready = !home && !!dockTarget && $('results').dataset.phase === 'clean' && $('go').classList.contains('ready');
     const head = home || ready;
     dock.classList.toggle('has-head', head);
-    document.body.classList.toggle('dock-head', head);
+    // the page's own tag for a dock with a header; its name must never match a class inside the dock (.dock-head)
+    document.body.classList.toggle('dock-tall', head);
     $('dock-head').setAttribute('aria-hidden', String(!head));
     if (head) {
         $('dock-lock').hidden = !home;

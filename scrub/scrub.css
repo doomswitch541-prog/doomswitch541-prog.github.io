@@ -342,7 +342,7 @@ body.dragging .lit::before { opacity: 1; transform: scale(1.1); }
 .dock .dock-sample:hover { background: var(--chip); color: var(--ink); }
 body.dock-on .foot { padding-bottom: calc(5.4rem + env(safe-area-inset-bottom)); }
 /* with its header the dock stands taller, so the footer leaves it more room */
-body.dock-head .foot { padding-bottom: calc(8.4rem + env(safe-area-inset-bottom)); }
+body.dock-tall .foot { padding-bottom: calc(8.4rem + env(safe-area-inset-bottom)); }
 
 /* the header that rides along with Save: the green tick draws in, the title, and what's next */
 .dock-head-wrap { flex: 0 0 100%; display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s ease-out; }
