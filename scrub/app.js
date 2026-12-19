@@ -109,17 +109,26 @@ function syncDock() {
     const ready = !home && !!dockTarget && $('results').dataset.phase === 'clean' && $('go').classList.contains('ready');
     const head = home || ready;
     dock.classList.toggle('has-head', head);
-    // the page's own tag for a dock with a header; its name must never match a class inside the dock (.dock-head)
-    document.body.classList.toggle('dock-tall', head);
+    dock.classList.toggle('home-head', home && head);
     $('dock-head').setAttribute('aria-hidden', String(!head));
     if (head) {
         $('dock-lock').hidden = !home;
         $('dock-tick').hidden = home;
-        $('dock-title').textContent = home ? $('home-title').textContent : $('r-title').textContent.replace(/\s*✓$/, '');
-        $('dock-sub').textContent = home ? 'Nothing is uploaded'
-            : /^Download/.test($('go').textContent.trim()) ? 'Ready to download' : 'Ready to save';
+        // before a photo is picked the strip says what to do and what happens; after cleaning, that it's ready
+        $('dock-title').textContent = home ? 'Choose a photo to clean' : $('r-title').textContent.replace(/\s*✓$/, '');
+        $('dock-desc').hidden = !home;
+        $('dock-sub').hidden = home;
+        if (home && !$('dock-desc').childNodes.length) {
+            const safe = document.createElement('b');
+            safe.textContent = 'Nothing is uploaded.';
+            $('dock-desc').append('See the location, phone and date hidden inside it, then take them out. ', safe);
+        }
+        if (!home) $('dock-sub').textContent = /^Download/.test($('go').textContent.trim()) ? 'Ready to download' : 'Ready to save';
     }
 }
+
+// the footer keeps room for the dock at whatever height it is right now (its header can be one line or three)
+new ResizeObserver(() => document.body.style.setProperty('--dock-room', dock.offsetHeight + 'px')).observe(dock);
 
 dockGo.addEventListener('click', () => (dockTarget === $('choose') ? $('picker').click() : $('go').click()));
 dockSample.addEventListener('click', () => $('sample').click());
@@ -273,10 +282,6 @@ function render() {
     $('checks').hidden = !kinds.length;
     $('privacy-note').hidden = !kinds.length;
 
-    $('same').textContent = plural(good.length, 'Your clean copy is ready. ', 'Your clean copies are ready. ') + (good.some((i) => i.edited)
-        ? 'Edited photos are saved fresh at high quality.'
-        : plural(good.length, 'Same quality as the original.', 'Same quality as the originals.'));
-    $('same').hidden = !(phase === 'clean' && good.length);
 
     // the proof: how long the real clean took on this device, how much hidden info came out, and the re-read check
     const proof = $('proof');
@@ -325,6 +330,12 @@ function render() {
     }
     go.innerHTML = icon + '<span></span>';
     go.lastChild.textContent = label;
+    // what's ready, then exactly what to press, in the button's own words (tap on a phone, click on a computer)
+    const press = (IOS || ANDROID ? 'Tap ' : 'Click ') + $('go').textContent.trim() + plural(good.length, ' to keep it. ', ' to keep them. ');
+    $('same').textContent = plural(good.length, 'Your clean copy is ready. ', 'Your clean copies are ready. ') + press + (good.some((i) => i.edited)
+        ? 'Edited photos are saved fresh at high quality.'
+        : plural(good.length, 'Same quality as the original.', 'Same quality as the originals.'));
+    $('same').hidden = !(phase === 'clean' && good.length);
     // once it's clean, the glow breathes in twice and stays brighter: this is the next step
     go.classList.toggle('ready', phase === 'clean' && files.length > 0);
 

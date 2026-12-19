@@ -1,0 +1,107 @@
+# Night check for RG HQ (scripts/night-check.mjs). Every night, the quick one: the pages that matter most (Home,
+# Directory, the Photo Scrubber with its found and clean screens, its Help, Books) in WebKit (Safari's engine, every
+# iPhone browser) on an iPhone 15, plus the site's links, pictures, share cards and the Scrubber's offline files.
+# By hand from the Actions tab, with "full" ticked: every page, WebKit and Firefox, three screens, screenshots.
+# Quiet when everything passes. When something's broken it opens one issue (or adds tonight's report to the one already
+# open), and closes it on the first clean night. It only reads the site: no commits, so no extra site build.
+name: Night check
+
+on:
+  schedule:
+    - cron: '30 8 * * *'   # 2:30 AM Central (3:30 in summer)
+  workflow_dispatch:
+    inputs:
+      full:
+        description: 'Full sweep: every page, both browsers, three screens, screenshots (about 5 minutes)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: night-check
+  cancel-in-progress: true
+
+env:
+  FULL: ${{ (github.event_name == 'workflow_dispatch' && inputs.full) && '1' || '' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Playwright and its browser
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund playwright@1.66.1
+          npx playwright install --with-deps webkit ${{ env.FULL && 'firefox' || '' }}
+
+      - name: Last full sweep's screenshots
+        if: env.FULL
+        uses: actions/cache/restore@v4
+        with:
+          path: night-check-last
+          key: night-check-shots-${{ github.run_id }}
+          restore-keys: night-check-shots-
+
+      - name: Check the site
+        id: check
+        run: node scripts/night-check.mjs
+        env:
+          OUT_DIR: night-check-out
+          LAST_DIR: night-check-last
+
+      - name: Keep this sweep's screenshots for the next one
+        if: always() && env.FULL
+        run: rm -rf night-check-last && mkdir -p night-check-out/shots && cp -r night-check-out/shots night-check-last
+
+      - uses: actions/cache/save@v4
+        if: always() && env.FULL
+        with:
+          path: night-check-last
+          key: night-check-shots-${{ github.run_id }}
+
+      - name: Screenshots and the full report
+        if: always() && env.FULL
+        uses: actions/upload-artifact@v4
+        with:
+          name: night-check-${{ github.run_number }}
+          path: night-check-out
+          retention-days: 30
+
+      - name: Open or update the issue
+        if: steps.check.outputs.problems != '' && steps.check.outputs.problems != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create night-check --color 1d2b53 --description "Problems the night check found" --force
+          num=$(gh issue list --label night-check --state open --json number --jq '.[0].number // empty')
+          if [ -n "$num" ]; then
+            gh issue comment "$num" --body-file night-check-out/report.md
+          else
+            gh issue create --title "$(cat night-check-out/title.txt)" --label night-check --body-file night-check-out/report.md
+          fi
+
+      - name: Close the issue on a clean night
+        if: steps.check.outputs.problems == '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          num=$(gh issue list --label night-check --state open --json number --jq '.[0].number // empty')
+          if [ -n "$num" ]; then gh issue close "$num" --comment "$(cat night-check-out/title.txt): everything passed."; fi
+
+      - name: Say so when the check itself couldn't run
+        if: failure() && steps.check.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create night-check --color 1d2b53 --description "Problems the night check found" --force
+          gh issue create --label night-check --title "Night check couldn't run" \
+            --body "The night check stopped before it finished. The log is here: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
