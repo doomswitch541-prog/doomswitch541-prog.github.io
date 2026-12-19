@@ -298,6 +298,10 @@ body.dragging .lit::before { opacity: 1; transform: scale(1.1); }
 /* ready: once a photo is clean, Save breathes in twice (bloom.heat.ramp) and stays a little brighter */
 .lit.ready::before { inset: -90% -6%; opacity: 1; animation: breathe 1.5s ease-in-out 2; }
 .same { font-weight: 600; }
+/* the proof under the list: the real time the clean took on this device, what came out, the re-read check */
+.proof { display: flex; gap: 0.5rem; align-items: flex-start; margin: 0.85rem 0.35rem 0; color: var(--ink-2); font-size: 0.92rem; line-height: 1.5; text-wrap: pretty; }
+.proof svg { flex: none; width: 1.05rem; height: 1.05rem; margin-top: 0.15rem; color: var(--ok); }
+
 .lit.ready { box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06), 0 16px 32px -14px rgba(201, 134, 50, 0.55); }
 @keyframes breathe {
     0%, 100% { transform: scale(1); opacity: 0.9; }

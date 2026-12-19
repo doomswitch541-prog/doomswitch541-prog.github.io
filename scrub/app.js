@@ -80,13 +80,8 @@ const dockGo = $('dock-go');
 const dockSample = $('dock-sample');
 let dockTarget = null;
 let targetSeen = true;
-let titleSeen = true;
-// the screen's title rides along in the dock above its button as soon as the title itself scrolls away:
-// "Clean your photos" above Choose photos, and once it's clean, "Photo cleaned" above Save
-const titleWatch = new IntersectionObserver((entries) => {
-    for (const e of entries) titleSeen = e.isIntersecting;
-    syncDock();
-});
+// the screen's title rides in the dock above its button: "Clean your photos" above Choose photos, and once it's
+// clean, "Photo cleaned" above Save
 const dockWatch = new IntersectionObserver((entries) => {
     for (const e of entries) targetSeen = e.isIntersecting;
     syncDock();
@@ -94,10 +89,6 @@ const dockWatch = new IntersectionObserver((entries) => {
 
 function watchDock() {
     dockWatch.disconnect();
-    titleWatch.disconnect();
-    titleSeen = true;
-    const titleEl = !$('home').hidden ? $('home-title') : !$('results').hidden ? $('r-title') : null;
-    if (titleEl) titleWatch.observe(titleEl);
     dockTarget = !$('home').hidden ? $('choose') : !$('results').hidden && !$('go').hidden ? $('go') : null;
     targetSeen = true;
     if (dockTarget) dockWatch.observe(dockTarget);
@@ -116,7 +107,7 @@ function syncDock() {
     dockGo.disabled = !home && $('go').disabled;
     dockGo.classList.toggle('ready', !home && $('go').classList.contains('ready'));
     const ready = !home && !!dockTarget && $('results').dataset.phase === 'clean' && $('go').classList.contains('ready');
-    const head = (home || ready) && !titleSeen;
+    const head = home || ready;
     dock.classList.toggle('has-head', head);
     $('dock-head').setAttribute('aria-hidden', String(!head));
     if (head) {
@@ -177,10 +168,13 @@ async function processFiles(list, sample = false) {
     for (let i = 0; i < files.length; i++) {
         $('working-text').textContent = files.length > 1 ? `Reading ${i + 1} of ${files.length}…` : 'Reading…';
         const f = files[i];
+        // the real work, timed: read what's inside, write the clean copy, read the clean copy again to check it
+        const t0 = performance.now();
         const r = await cleanFile(f, f.name || '');
+        const ms = performance.now() - t0;
         if (r.ok) {
             const file = new File([r.blob], plainName(r.ext), { type: r.type, lastModified: Date.now() });
-            items.push({ ...r, file, url: URL.createObjectURL(file), thumbUrl: r.thumb ? URL.createObjectURL(r.thumb) : '' });
+            items.push({ ...r, ms, before: f.size, file, url: URL.createObjectURL(file), thumbUrl: r.thumb ? URL.createObjectURL(r.thumb) : '' });
         } else {
             items.push({ ok: false, reason: r.reason });
         }
@@ -281,6 +275,22 @@ function render() {
         ? 'Edited photos are saved fresh at high quality.'
         : plural(good.length, 'Same quality as the original.', 'Same quality as the originals.'));
     $('same').hidden = !(phase === 'clean' && good.length);
+
+    // the proof: how long the real clean took on this device, how much hidden info came out, and the re-read check
+    const proof = $('proof');
+    proof.hidden = !(phase === 'clean' && good.length && kinds.length);
+    if (!proof.hidden) {
+        const where = IOS || ANDROID ? 'this phone' : 'this computer';
+        const ms = good.reduce((t, i) => t + (i.ms || 0), 0);
+        const sized = !good.some((i) => i.edited || i.video);
+        const bytes = sized ? good.reduce((t, i) => t + Math.max(0, (i.before || 0) - i.file.size), 0) : 0;
+        const clear = !good.some((i) => i.leftover && i.leftover.length);
+        let line = `Cleaned on ${where} in ${timeText(ms)}.`;
+        if (bytes > 0) line += ` ${sizeText(bytes)} of hidden info came out.`;
+        line += one ? ' The clean copy was read again to check' : ' Every clean copy was read again to check';
+        line += clear ? ': nothing left.' : '.';
+        proof.lastChild.textContent = line;
+    }
 
     // anything that couldn't be cleaned, said plainly
     const problems = [];
@@ -396,6 +406,18 @@ function shot(it, one) {
 
 /* ---------- cleaning: the stamps come off one by one as the list ticks ---------- */
 
+function timeText(ms) {
+    if (ms < 1) return 'under 1 ms';
+    if (ms < 1000) return `${Math.round(ms)} ms`;
+    return `${(ms / 1000).toFixed(1)} seconds`;
+}
+
+function sizeText(n) {
+    if (n < 1024) return `${n} bytes`;
+    if (n < 1048576) return `${(n / 1024).toFixed(n < 10240 ? 1 : 0)} KB`;
+    return `${(n / 1048576).toFixed(1)} MB`;
+}
+
 function startClean() {
     const kinds = $('checks').children.length;
     phase = 'cleaning';
@@ -467,8 +489,11 @@ async function send() {
 async function editItem(it, tool) {
     const blob = await openEditor(it, { tool });
     if (!blob) return;
+    const t0 = performance.now();
     const r = await cleanFile(blob, '');
     if (!r.ok) return;
+    it.ms = performance.now() - t0;
+    it.leftover = r.leftover;
     URL.revokeObjectURL(it.url);
     const name = it.file.name.replace(/\.\w+$/, '.' + r.ext);
     it.file = new File([r.blob], name, { type: r.type, lastModified: Date.now() });

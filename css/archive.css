@@ -663,3 +663,79 @@
         transition: none !important;
     }
 }
+
+/* Books: fonts and legibility pass. Book titles set in Literata (made for reading books on screens; its optical sizes give
+   the big title a display cut and the list a text cut), every small label at 12px or more, the reading text at about 16px,
+   and on phones each past pull runs full width with its date above the title and its author line back under it.
+   Books rules only: the Archive page keeps its own. */
+.books-page { --books-serif: "Literata", Georgia, "Times New Roman", serif; }
+
+.books-mast h1 { font-weight: 300; letter-spacing: -0.06em; }
+.books-mast > p:last-child { font-size: 1.05rem; line-height: 1.6; }
+
+.books-page .archive-breadcrumb,
+.books-kicker,
+.books-shelf,
+.books-date { font-size: 0.75rem; letter-spacing: 0.1em; }
+.books-status { font-size: 0.8rem; }
+
+.books-current h2 {
+    max-width: 15ch;
+    font-family: var(--books-serif);
+    font-weight: 450;
+    letter-spacing: -0.025em;
+    line-height: 1.04;
+}
+.books-creator { font-size: 1.02rem; line-height: 1.55; }
+.books-description {
+    font-family: var(--books-serif);
+    font-size: 1.05rem;
+    line-height: 1.7;
+    color: rgba(243, 239, 232, 0.86);
+}
+
+.books-meta dt,
+.books-meta dd { font-size: 0.78rem; letter-spacing: 0.06em; line-height: 1.5; }
+.books-meta dt { color: var(--text-secondary); }
+.books-meta dd { color: var(--archive-ivory); }
+
+.books-open,
+.books-error button { font-size: 0.82rem; }
+.books-error { font-size: 1rem; }
+
+.books-history-head p { font-size: 0.75rem; }
+.books-history-date { font-size: 0.75rem; letter-spacing: 0.06em; }
+.books-history-copy strong {
+    font-family: var(--books-serif);
+    font-size: clamp(1.1rem, 2.4vw, 1.4rem);
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+}
+.books-history-copy span { font-size: 0.85rem; line-height: 1.45; }
+
+.books-history-empty,
+.books-noscript,
+.books-foot { font-size: 0.8rem; line-height: 1.7; }
+.books-powered { font-size: 0.72rem; }
+
+.books-cover-fallback { font-size: 0.66rem; }
+.books-cover-fallback strong { font-family: var(--books-serif); letter-spacing: -0.03em; }
+
+@media (max-width: 600px) {
+    .books-history-link {
+        grid-template-columns: 0.3rem minmax(0, 1fr) 36px;
+        grid-template-areas: "spine date arrow" "spine copy arrow";
+        column-gap: 0.95rem;
+        row-gap: 0.3rem;
+        min-height: 0;
+        padding: 1.05rem 0;
+    }
+    .books-history-spine { grid-area: spine; height: auto; align-self: stretch; }
+    .books-history-date { grid-area: date; font-size: 0.72rem; }
+    .books-history-copy { grid-area: copy; }
+    .books-history-copy span { display: block; }
+    .books-history-arrow { grid-area: arrow; min-width: 36px; }
+    .books-meta div { grid-template-columns: 6.75rem minmax(0, 1fr); }
+}
+.books-foot { color: var(--text-secondary); }
+.books-powered { opacity: 0.9; }
