@@ -125,6 +125,59 @@ function note(found, kind, text) {
     if (!list.includes(t) && list.length < 6) list.push(t);
 }
 
+/* ---------- what came out, block by block ---------- */
+
+const AFTER_END = 'Extra data after the end of the picture';
+
+/** The set the first read fills: besides the kinds, where each kind was found, and every block taken out (its name,
+    its size, and whether it was cut out or blanked in place). The re-read of the clean copy uses a plain Set, so it
+    never adds to this record. */
+function tracked() {
+    const s = new Set();
+    const add = s.add.bind(s);
+    s.where = {};
+    s.blocks = [];
+    s.ctx = '';
+    s.add = (k) => { if (s.ctx) (s.where[k] ??= new Set()).add(s.ctx); return add(k); };
+    return s;
+}
+
+/** Runs fn with every kind it finds marked as coming from `where`. */
+function inside(found, where, fn) {
+    const prev = found.ctx;
+    found.ctx = where;
+    try { return fn(); } finally { found.ctx = prev; }
+}
+
+/** Counts a block that came out: removed (cut from the file) or blanked (zeroed in place, as in videos). */
+function cut(found, where, bytes, how = 'removed') {
+    if (!found.blocks) return;
+    const b = found.blocks.find((x) => x.where === where && x.how === how);
+    if (b) { b.bytes += bytes; b.count++; } else found.blocks.push({ where, bytes, count: 1, how });
+}
+
+function jpegBlockName(m, body) {
+    if (m === 0xE0) return 'JFIF header';
+    if (m === 0xE1) return startsWith(body, 'Exif\0') ? 'EXIF' : startsWith(body, 'http://ns.adobe.com/x') ? 'XMP' : 'App data (APP1)';
+    if (m === 0xE2) return startsWith(body, 'MPF\0') ? 'Index of extra pictures (MPF)' : 'App data (APP2)';
+    if (m === 0xEB) return /c2pa|jumb/.test(latin(body.subarray(0, 4096))) ? 'Content credentials (C2PA)' : 'App data (APP11)';
+    if (m === 0xEC) return 'Save for Web block';
+    if (m === 0xED) return 'Photoshop and IPTC';
+    if (m === 0xFE) return 'Comment';
+    if (m >= 0xE0 && m <= 0xEF) return `App data (APP${m - 0xE0})`;
+    return 'Other block';
+}
+
+function pngChunkName(type, data) {
+    if (type === 'eXIf') return 'EXIF';
+    if (type === 'iTXt' && startsWith(data, 'XML:com.adobe.xmp')) return 'XMP';
+    if (type === 'tEXt' || type === 'zTXt' || type === 'iTXt') return 'Text notes';
+    if (type === 'tIME') return 'Last-changed time';
+    if (type === 'caBX') return 'Content credentials (C2PA)';
+    if (type === 'iDOT') return 'Apple\'s decoding hint';
+    return `${type} chunk`;
+}
+
 /** A phone model short enough for a stamp: no parentheses, whole words, 18 letters at most. */
 function stampModel(m) {
     let out = '';
@@ -541,10 +594,16 @@ function cleanJpeg(b, found) {
             pos = p;
             continue;
         }
-        if (keepJpegBlock(m, b.subarray(pos + 2, pos + len), found, (o) => { orientation = o; })) parts.push(b.subarray(pos - 2, pos + len));
+        const body = b.subarray(pos + 2, pos + len);
+        const where = jpegBlockName(m, body);
+        if (inside(found, where, () => keepJpegBlock(m, body, found, (o) => { orientation = o; }))) parts.push(b.subarray(pos - 2, pos + len));
+        else cut(found, where, len + 2);
         pos += len;
     }
-    if (ended && pos < b.length) note(found, 'extra', trailerLine(b.subarray(pos), false)); // motion-photo video, HDR layer, leftovers
+    if (ended && pos < b.length) { // motion-photo video, HDR layer, leftovers
+        inside(found, AFTER_END, () => note(found, 'extra', trailerLine(b.subarray(pos), false)));
+        cut(found, AFTER_END, b.length - pos);
+    }
     if (!ended) parts.push(new Uint8Array([0xFF, 0xD9])); // a cut-short file still gets a proper end
     if (orientation > 1 && orientation <= 8) parts.splice(1, 0, orientationApp1(orientation));
     return concat(parts);
@@ -610,7 +669,7 @@ function cleanPng(b, found) {
         if (PNG_KEEP.has(type) || (critical && type !== 'CgBI')) {
             parts.push(b.subarray(pos, end));
             if (type === 'IHDR') afterHeader = parts.length;
-        } else if (type === 'eXIf') {
+        } else inside(found, pngChunkName(type, data), () => { cut(found, pngChunkName(type, data), 12 + len); if (type === 'eXIf') {
             readExif(startsWith(data, 'Exif\0') ? data.subarray(6) : data, found, (o) => { orientation = o; });
         } else if (type === 'tEXt' || type === 'zTXt' || type === 'iTXt') {
             readPngText(type, data, found);
@@ -618,12 +677,15 @@ function cleanPng(b, found) {
             const d = readableDate(`${u16be(data, 0)}:${String(data[2]).padStart(2, '0')}:${String(data[3]).padStart(2, '0')} ${String(data[4]).padStart(2, '0')}:${String(data[5]).padStart(2, '0')}:${String(data[6]).padStart(2, '0')}`);
             note(found, 'date', d && `Last changed ${d.text}`);
         } else if (type === 'caBX') note(found, 'ai', c2paLine(data));
-        else if (type !== 'iDOT') note(found, 'other', `Other app data (${sizeText(len)})`); // iDOT is Apple's decoding hint: nothing personal
+        else if (type !== 'iDOT') note(found, 'other', `Other app data (${sizeText(len)})`); }); // iDOT is Apple's decoding hint: nothing personal
         pos = end;
         if (type === 'IEND') { ended = true; break; }
     }
     if (!ended) throw new Error('broken png');
-    if (pos < b.length) note(found, 'extra', trailerLine(b.subarray(pos), true)); // bytes after the end, like a cropped screenshot's old tail
+    if (pos < b.length) { // bytes after the end, like a cropped screenshot's old tail
+        inside(found, AFTER_END, () => note(found, 'extra', trailerLine(b.subarray(pos), true)));
+        cut(found, AFTER_END, b.length - pos);
+    }
     if (orientation > 1 && orientation <= 8) {
         const tiff = new Uint8Array([0x4D, 0x4D, 0x00, 0x2A, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, orientation, 0, 0, 0, 0, 0, 0]);
         parts.splice(afterHeader, 0, pngChunk('eXIf', tiff));
@@ -649,13 +711,22 @@ function cleanWebp(b, found) {
             chunk.set(b.subarray(pos, pos + 8 + len));
             if (type === 'VP8X') chunk[8] &= ~0x0C; // the header no longer promises EXIF or XMP
             parts.push(chunk);
-        } else if (type === 'EXIF') readExif(startsWith(data, 'Exif\0') ? data.subarray(6) : data, found);
-        else if (type === 'XMP ') readXmp(utf8.decode(data), found);
-        else if (type === 'C2PA') note(found, 'ai', c2paLine(data));
-        else note(found, 'other', `Other app data (${sizeText(len)})`);
+        } else {
+            const where = type === 'EXIF' ? 'EXIF' : type === 'XMP ' ? 'XMP' : type === 'C2PA' ? 'Content credentials (C2PA)' : `${type.trim()} chunk`;
+            inside(found, where, () => {
+                if (type === 'EXIF') readExif(startsWith(data, 'Exif\0') ? data.subarray(6) : data, found);
+                else if (type === 'XMP ') readXmp(utf8.decode(data), found);
+                else if (type === 'C2PA') note(found, 'ai', c2paLine(data));
+                else note(found, 'other', `Other app data (${sizeText(len)})`);
+            });
+            cut(found, where, 8 + len + (len & 1));
+        }
         pos += 8 + len + (len & 1);
     }
-    if (b.length > 8 + u32le(b, 4)) note(found, 'extra', trailerLine(b.subarray(8 + u32le(b, 4)), false));
+    if (b.length > 8 + u32le(b, 4)) {
+        inside(found, AFTER_END, () => note(found, 'extra', trailerLine(b.subarray(8 + u32le(b, 4)), false)));
+        cut(found, AFTER_END, b.length - 8 - u32le(b, 4));
+    }
     const body = concat(parts);
     const out = new Uint8Array(12 + body.length);
     out.set(b.subarray(0, 12));
@@ -814,11 +885,13 @@ function walkMoov(b, start, end, depth, found, leftover) {
         const box = boxAt(b, p, end);
         if (!box) break;
         const t = box.type;
-        if (t === 'mvhd' || t === 'tkhd' || t === 'mdhd') zeroTimes(b, p + box.head, found, t === 'mvhd');
+        if (t === 'mvhd' || t === 'tkhd' || t === 'mdhd') { inside(found, 'Recording times', () => zeroTimes(b, p + box.head, found, t === 'mvhd')); cut(found, 'Recording times', 0, 'blanked'); }
         else if (t === 'udta' || t === 'meta' || t === 'XMP_'
             || (t === 'uuid' && (depth === 0 || XMP_UUID.every((v, i) => b[p + box.head + i] === v)))) {
-            readVideoNotes(b.subarray(p + box.head, p + box.size), found);
+            const where = t === 'XMP_' || t === 'uuid' ? 'XMP' : 'Video tags';
+            inside(found, where, () => readVideoNotes(b.subarray(p + box.head, p + box.size), found));
             blankBox(b, p, box);
+            cut(found, where, box.size, 'blanked');
         } else if (t === 'trak' || t === 'mdia' || t === 'minf' || t === 'stbl') {
             walkMoov(b, p + box.head, p + box.size, depth + 1, found, leftover);
         } else if (t === 'stsd') {
@@ -853,7 +926,7 @@ async function cleanVideo(file, found, leftover, type) {
     while (pos < size) {
         const box = topBox(await readBytes(file, pos, Math.min(size, pos + 16)), size - pos);
         if (!box || !/^[\x20-\x7E\xA9]{4}$/.test(box.type)) {
-            if (sawMoov && pos > 0) { found.add('extra'); break; } // junk tacked on after the video
+            if (sawMoov && pos > 0) { inside(found, AFTER_END, () => found.add('extra')); cut(found, AFTER_END, size - pos); break; } // junk tacked on after the video
             throw new Error('broken video');
         }
         if (box.type === 'moov') {
@@ -864,8 +937,10 @@ async function cleanVideo(file, found, leftover, type) {
         } else if (box.type === 'udta' || box.type === 'meta' || box.type === 'uuid' || box.type === 'XMP_') {
             if (box.size > 64 * 2 ** 20) throw new Error('too big');
             const b = await readBytes(file, pos, pos + box.size);
-            readVideoNotes(b.subarray(box.head), found);
+            const where = box.type === 'XMP_' || box.type === 'uuid' ? 'XMP' : 'Video tags';
+            inside(found, where, () => readVideoNotes(b.subarray(box.head), found));
             blankBox(b, 0, box);
+            cut(found, where, box.size, 'blanked');
             parts.push(b);
         } else {
             parts.push(file.slice(pos, pos + box.size));
@@ -887,7 +962,7 @@ export async function cleanFile(file, name = '') {
     const format = sniff(await readBytes(file, 0, 32));
     const info = FORMATS[format];
     if (!info) return { ok: false, format, reason: format };
-    const removed = new Set();
+    const removed = tracked();
     const leftover = new Set();
     let blob;
     try {
@@ -901,10 +976,13 @@ export async function cleanFile(file, name = '') {
     } catch {
         return { ok: false, format, reason: 'broken' };
     }
-    if (DATE_IN_NAME.test(name)) note(removed, 'name', name);
+    if (DATE_IN_NAME.test(name)) inside(removed, 'File name', () => note(removed, 'name', name));
     const order = (set) => KIND_ORDER.filter((k) => set.has(k));
     return { ok: true, format, blob, ext: info.ext, type: info.type, video: !!info.video, removed: order(removed), leftover: order(leftover), source: removed.source || null,
-        details: removed.details || {}, stamps: removed.stamps || {}, thumb: removed.thumb || null };
+        details: removed.details || {}, stamps: removed.stamps || {}, thumb: removed.thumb || null,
+        // what came out, block by block, and where each kind was hidden
+        blocks: removed.blocks.map((b) => ({ ...b, kinds: KIND_ORDER.filter((k) => removed.where[k] && removed.where[k].has(b.where)) })),
+        where: Object.fromEntries(KIND_ORDER.filter((k) => removed.where[k]).map((k) => [k, [...removed.where[k]]])) };
 }
 
 const CLEANERS = { jpeg: cleanJpeg, png: cleanPng, webp: cleanWebp };

@@ -305,6 +305,14 @@ body.dragging .lit::before { opacity: 1; transform: scale(1.1); }
 /* the proof under the list: the real time the clean took on this device, what came out, the re-read check */
 .proof { display: flex; gap: 0.5rem; align-items: flex-start; margin: 0.85rem 0.35rem 0 1.1rem; color: var(--ink-2); font-size: 0.9rem; line-height: 1.5; text-wrap: pretty; }
 .proof svg { flex: none; width: 1.05rem; height: 1.05rem; margin-top: 0.15rem; color: var(--ok); }
+/* what came out, block by block, lined up under the proof line's words */
+.proof-list { list-style: none; display: grid; gap: 0.5rem; margin: 0.55rem 0.35rem 0 2.65rem; padding: 0; color: var(--ink-2); font-size: 0.88rem; line-height: 1.4; }
+.proof-list li { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.45rem; }
+.proof-list b { color: var(--ink); font-weight: 680; }
+.pl-size { color: var(--ink-3); font-weight: 600; font-variant-numeric: tabular-nums; }
+.pl-held { flex-basis: 100%; }
+/* under each row of the list: which block of the file it was hidden in */
+.row-where { display: block; margin-top: 0.3rem; color: var(--ink-3); font-size: 0.8rem; font-weight: 600; text-decoration: none; }
 
 .lit.ready { box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06), 0 16px 32px -14px rgba(201, 134, 50, 0.55); }
 @keyframes breathe {
@@ -770,7 +778,7 @@ body.dock-on .foot { padding-bottom: calc(var(--dock-room, 4.6rem) + 1.6rem + en
 
 .privacy-note { display: flex; align-items: flex-start; gap: 0.5rem; margin: -0.6rem 0.35rem 1.4rem 1.1rem; color: var(--ink-3); font-size: 0.9rem; font-weight: 600; line-height: 1.5; }
 /* under the proof line the privacy line keeps its own room (its negative margin only tucks it under the list) */
-.proof:not([hidden]) + .privacy-note { margin-top: 0.55rem; }
+.proof:not([hidden]) ~ .privacy-note { margin-top: 0.7rem; }
 .privacy-note svg { width: 1rem; height: 1rem; flex: none; margin-top: 0.2rem; }
 
 /* How it works: a real sequence, so it gets numbers */

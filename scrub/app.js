@@ -269,6 +269,14 @@ function render() {
             line.textContent = v;
             box.append(line);
         }
+        // where in the file it was hidden: the blocks it was found in
+        const wheres = [...new Set(good.flatMap((g) => (g.where && g.where[k]) || []))];
+        if (wheres.length) {
+            const w = document.createElement('span');
+            w.className = 'row-where';
+            w.textContent = (clean ? 'Taken out of: ' : 'Hidden in: ') + wheres.join(', ');
+            box.append(w);
+        }
         if (one && k === 'thumbnail' && good[0].thumbUrl) {
             const img = document.createElement('img');
             img.className = 'row-thumb';
@@ -293,11 +301,15 @@ function render() {
         const bytes = sized ? good.reduce((t, i) => t + Math.max(0, (i.before || 0) - i.file.size), 0) : 0;
         const clear = !good.some((i) => i.leftover && i.leftover.length);
         let line = `Cleaned on ${where} in ${timeText(ms)}.`;
-        if (bytes > 0) line += ` ${sizeText(bytes)} of hidden info came out.`;
         line += one ? ' The clean copy was read again to check' : ' Every clean copy was read again to check';
         line += clear ? ': nothing left.' : '.';
+        line += bytes > 0 ? ` ${sizeText(bytes)} of hidden info came out:` : ' What came out:';
         proof.lastChild.textContent = line;
     }
+    // what came out, block by block: where it sat in the file, how big it was, what it held
+    const list = $('proof-list');
+    list.hidden = proof.hidden;
+    if (!proof.hidden) list.replaceChildren(...whatCameOut(good, one));
 
     // anything that couldn't be cleaned, said plainly
     const problems = [];
@@ -418,6 +430,38 @@ function shot(it, one) {
 }
 
 /* ---------- cleaning: the stamps come off one by one as the list ticks ---------- */
+
+const HELD = { location: 'location', date: 'date and time', camera: 'phone and camera details', thumbnail: 'a hidden small copy',
+    extra: 'extra pictures or video', ai: 'AI labels', history: 'editing history', notes: 'text notes', other: 'app data', name: 'the date in the file name' };
+
+function whatCameOut(good, one) {
+    const merged = new Map();
+    for (const g of good) for (const b of g.blocks || []) {
+        const key = b.where + '|' + b.how;
+        const m = merged.get(key) || { where: b.where, how: b.how, bytes: 0, kinds: new Set() };
+        m.bytes += b.bytes;
+        for (const k of b.kinds) m.kinds.add(k);
+        merged.set(key, m);
+    }
+    const all = [...merged.values()];
+    const held = (m) => Object.keys(LABELS).filter((k) => m.kinds.has(k)).map((k) => HELD[k]).join(', ');
+    const size = (m) => (m.bytes ? sizeText(m.bytes) : '') + (m.how === 'blanked' ? (m.bytes ? ' blanked' : 'blanked') : '');
+    const items = all.filter((m) => m.kinds.size).sort((x, y) => y.bytes - x.bytes).map((m) => proofItem(m.where, size(m), held(m)));
+    if (good.some((g) => g.where && g.where.name)) items.push(proofItem('File name', 'renamed', one ? `the date in it; saved as ${good[0].file.name}` : 'the date in it'));
+    const plain = all.filter((m) => !m.kinds.size && m.bytes > 0);
+    if (plain.length) items.push(proofItem(plain.length === 1 ? plain[0].where : 'Format headers', sizeText(plain.reduce((t, m) => t + m.bytes, 0)), 'nothing personal in it'));
+    return items;
+}
+
+function proofItem(where, size, held) {
+    const li = document.createElement('li');
+    const w = document.createElement('b');
+    w.textContent = where;
+    li.append(w);
+    if (size) { const s = document.createElement('span'); s.className = 'pl-size'; s.textContent = size; li.append(s); }
+    if (held) { const h = document.createElement('span'); h.className = 'pl-held'; h.textContent = held; li.append(h); }
+    return li;
+}
 
 function timeText(ms) {
     if (ms < 1) return 'under 1 ms';
