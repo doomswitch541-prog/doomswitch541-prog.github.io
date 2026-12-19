@@ -91,18 +91,24 @@ const KZAP = {
     tags: 'sacramento,true rock,classic rock,new music', hls: false, lastcheckok: true, source: 'official',
     description: "Sacramento's listener-supported true-rock signal, mixing deep favorites with new music."
 };
+const FOUR_O_EPISODES = [
+    { date: '2026-12-17', shortDate: '12-17', url: '/music/broadcast/audio/4o-2026-12-17.m4a', cues: '/music/broadcast/audio/4o-2026-12-17-cues.json' },
+    { date: '2026-12-12', shortDate: '12-12', url: '/music/broadcast/audio/4o-2026-12-12.m4a', cues: '/music/broadcast/audio/4o-2026-12-12-cues.json' },
+    { date: '2026-12-09', shortDate: '12-09', url: '/music/broadcast/audio/4o-2026-12-09.m4a', cues: '/music/broadcast/audio/4o-2026-12-09-cues.json' },
+    { date: '2026-11-27', shortDate: '11-27', url: '/music/broadcast/audio/4o-2026-11-27.m4a', cues: '/music/broadcast/audio/4o-2026-11-27-cues.json' },
+    { date: '2026-11-25', shortDate: '11-25', url: '/music/broadcast/audio/4o-2026-11-25.m4a', cues: '/music/broadcast/audio/4o-2026-11-25-cues.json' }
+];
 const FOUR_O_PODCAST = {
     stationuuid: 'official-4o-podcast',
     name: '4o Resonance Hour',
-    url_resolved: '/music/broadcast/audio/4o-latest.m4a',
+    url_resolved: FOUR_O_EPISODES[0].url,
     homepage: '',
     countrycode: 'US', codec: 'AAC', bitrate: 64,
     tags: '4o,resonance hour,podcast,talk,local voice', hls: false, lastcheckok: true, source: 'official',
-    local_loop: true,
-    swing_cues: '/music/broadcast/audio/4o-latest-cues.json',
-    swing_pct: 35,
-    episode_date: '2026-12-17',
-    description: '4o Resonance Hour (2026-12-17) — broadcast with live per-sentence cadence variance.'
+    episodes: FOUR_O_EPISODES,
+    swing_cues: FOUR_O_EPISODES[0].cues,
+    episode_date: FOUR_O_EPISODES[0].date,
+    description: '4o Resonance Hour — 5-episode rotation (1.30× pace) with live per-sentence cadence variance.'
 };
 const CURATED_TOP_STATIONS = [
     BEHIND_THE_SCHEMES,
@@ -434,12 +440,65 @@ let stationRequestRun = 0;
 let nowPlayingRun = 0;
 let nowPlayingTimer = null;
 let mediaSessionMessageIndex = 0;
+const VARIANCE_KEY = 'rg-broadcast-variance-v1';
+const PACE_KEY = 'rg-broadcast-pace-v1';
+const PACE_STEPS = [1.0, 1.15, 1.3, 0.85];
+const varianceToggleButton = document.getElementById('podcast-variance-toggle');
+const varianceStateLabel = document.getElementById('podcast-variance-state');
+const paceToggleButton = document.getElementById('podcast-pace-toggle');
+const paceStateLabel = document.getElementById('podcast-pace-state');
+const episodeNextButton = document.getElementById('podcast-episode-next');
+const episodeStateLabel = document.getElementById('podcast-episode-state');
+
 const swingCuesCache = new Map();
 let activeSwingCues = null;
 let activeSwingCueIndex = -1;
 let activeSwingRate = 1;
 let swingWatchTimer = null;
 let swingLoadRun = 0;
+let podcastEpisodeIndex = 0;
+let varianceEnabled = (() => {
+    try { return localStorage.getItem(VARIANCE_KEY) !== '0'; } catch { return true; }
+})();
+let podcastBasePace = (() => {
+    try {
+        const saved = Number(localStorage.getItem(PACE_KEY));
+        return PACE_STEPS.includes(saved) ? saved : 1.0;
+    } catch { return 1.0; }
+})();
+
+function activeEpisodeFor(station) {
+    const eps = station?.episodes;
+    if (!Array.isArray(eps) || !eps.length) return null;
+    const idx = ((podcastEpisodeIndex % eps.length) + eps.length) % eps.length;
+    return { ep: eps[idx], index: idx, total: eps.length };
+}
+
+function effectiveStationUrl(station) {
+    const info = activeEpisodeFor(station);
+    return info ? info.ep.url : station?.url_resolved;
+}
+
+function effectiveStationCues(station) {
+    const info = activeEpisodeFor(station);
+    return info ? info.ep.cues : station?.swing_cues;
+}
+
+function updatePodcastControlsUi() {
+    if (varianceToggleButton) {
+        varianceToggleButton.setAttribute('aria-pressed', String(varianceEnabled));
+    }
+    if (varianceStateLabel) {
+        varianceStateLabel.textContent = varianceEnabled ? 'On · 🎲' : 'Off';
+    }
+    if (paceStateLabel) {
+        paceStateLabel.textContent = `${podcastBasePace.toFixed(2)}×`;
+    }
+    if (episodeStateLabel) {
+        const idx = ((podcastEpisodeIndex % FOUR_O_EPISODES.length) + FOUR_O_EPISODES.length) % FOUR_O_EPISODES.length;
+        episodeStateLabel.textContent = `${idx + 1}/${FOUR_O_EPISODES.length} · ${FOUR_O_EPISODES[idx].shortDate}`;
+    }
+}
 
 function applyPitchPreserve(el) {
     if (!el) return;
@@ -455,9 +514,11 @@ function stopSwingWatch() {
     }
 }
 
-function rollSwingRate(swingPct = 35) {
-    const s = Math.max(10, Math.min(60, Number(swingPct) || 35)) / 100;
-    return Math.round(Math.max(0.6, Math.min(2.0, 1 - s + Math.random() * 2 * s)) * 100) / 100;
+function rollSwingRate() {
+    if (!varianceEnabled) return podcastBasePace;
+    // Audio is already encoded at brisk 1.30x; roll 0.90x–1.32x around base pace so speech never drags.
+    const factor = 0.90 + Math.random() * 0.42;
+    return Math.round(Math.max(0.85, Math.min(1.75, podcastBasePace * factor)) * 100) / 100;
 }
 
 function cueIndexAt(cues, timeSec) {
@@ -476,27 +537,37 @@ function cueIndexAt(cues, timeSec) {
     return ans;
 }
 
-function stepSwingCue(force = false) {
-    if (!currentStation?.swing_cues || !activeSwingCues?.length) return;
-    if (!force && audio.paused) return;
-    const idx = cueIndexAt(activeSwingCues, audio.currentTime || 0);
-    if (!force && idx === activeSwingCueIndex) return;
-    activeSwingCueIndex = idx;
-    activeSwingRate = rollSwingRate(currentStation.swing_pct);
-    applyPitchPreserve(audio);
-    try { audio.playbackRate = activeSwingRate; } catch {}
-    const swingPct = currentStation.swing_pct || 35;
-    const epDate = currentStation.episode_date || '2026-12-17';
+function renderPodcastReadout(idx, totalLines) {
+    if (!currentStation) return;
+    const info = activeEpisodeFor(currentStation);
+    const epDate = info ? info.ep.date : (currentStation.episode_date || '2026-12-17');
+    const epTag = info ? `EP ${info.index + 1}/${info.total}` : '';
+    const varTag = varianceEnabled ? `🎲 ${activeSwingRate.toFixed(2)}×` : `${podcastBasePace.toFixed(2)}×`;
     currentProgramLabel.textContent = 'NOW PLAYING';
-    currentProgram.textContent = `${currentStation.name}  ·  ${epDate}  ·  🎲 ${activeSwingRate.toFixed(2)}×`;
-    currentProgramNote.textContent = `PER-SENTENCE CADENCE ±${swingPct}%  /  LINE ${idx + 1} OF ${activeSwingCues.length}`;
+    currentProgram.textContent = [currentStation.name, epDate, varTag].filter(Boolean).join('  ·  ');
+    currentProgramNote.textContent = varianceEnabled
+        ? `${epTag ? epTag + '  /  ' : ''}CADENCE VARIANCE ON  /  LINE ${idx + 1} OF ${totalLines}`
+        : `${epTag ? epTag + '  /  ' : ''}STEADY PACE  /  LINE ${idx + 1} OF ${totalLines}`;
     currentProgram.closest('.program-readout').dataset.state = 'live';
     updateMediaSession(currentStation, `${currentStation.name} · ${epDate}`);
 }
 
+function stepSwingCue(force = false) {
+    const cuesUrl = effectiveStationCues(currentStation);
+    if (!cuesUrl || !activeSwingCues?.length) return;
+    if (!force && audio.paused) return;
+    const idx = cueIndexAt(activeSwingCues, audio.currentTime || 0);
+    if (!force && idx === activeSwingCueIndex) return;
+    activeSwingCueIndex = idx;
+    activeSwingRate = rollSwingRate();
+    applyPitchPreserve(audio);
+    try { audio.playbackRate = activeSwingRate; } catch {}
+    renderPodcastReadout(idx, activeSwingCues.length);
+}
+
 function startSwingWatch() {
     stopSwingWatch();
-    if (!currentStation?.swing_cues) return;
+    if (!effectiveStationCues(currentStation)) return;
     swingWatchTimer = window.setInterval(() => stepSwingCue(false), 120);
 }
 
@@ -507,35 +578,56 @@ async function prepareStationSwing(station) {
     activeSwingCues = null;
     activeSwingCueIndex = -1;
     activeSwingRate = 1;
+    updatePodcastControlsUi();
 
-    if (!station?.swing_cues) {
+    const cuesUrl = effectiveStationCues(station);
+    if (!cuesUrl) {
         audio.loop = false;
         try { audio.playbackRate = 1; } catch {}
         return;
     }
 
-    audio.loop = Boolean(station.local_loop);
+    audio.loop = Boolean(station.local_loop && !station.episodes?.length);
     applyPitchPreserve(audio);
-    const url = station.swing_cues;
-    if (swingCuesCache.has(url)) {
-        activeSwingCues = swingCuesCache.get(url);
+    if (swingCuesCache.has(cuesUrl)) {
+        activeSwingCues = swingCuesCache.get(cuesUrl);
         stepSwingCue(true);
         if (!audio.paused) startSwingWatch();
         return;
     }
     try {
-        const res = await fetch(url, { headers: { Accept: 'application/json' } });
+        const res = await fetch(cuesUrl, { headers: { Accept: 'application/json' } });
         if (!res.ok) return;
         const data = await res.json();
         if (run !== swingLoadRun || currentStation?.stationuuid !== station.stationuuid) return;
         const clean = Array.isArray(data) ? data.filter(n => typeof n === 'number' && Number.isFinite(n)) : [];
         if (!clean.length) return;
-        swingCuesCache.set(url, clean);
+        swingCuesCache.set(cuesUrl, clean);
         activeSwingCues = clean;
         stepSwingCue(true);
         if (!audio.paused) startSwingWatch();
     } catch {
-        // Fallback: plays smoothly at 1.0x if cue file cannot be read.
+        // Fallback: plays smoothly at base pace if cue file cannot be read.
+    }
+}
+
+function switchPodcastEpisode(nextIndex, { autoPlay = true } = {}) {
+    podcastEpisodeIndex = ((nextIndex % FOUR_O_EPISODES.length) + FOUR_O_EPISODES.length) % FOUR_O_EPISODES.length;
+    updatePodcastControlsUi();
+    const target = FOUR_O_PODCAST;
+    const ep = FOUR_O_EPISODES[podcastEpisodeIndex];
+    target.url_resolved = ep.url;
+    target.swing_cues = ep.cues;
+    target.episode_date = ep.date;
+    if (currentStation?.stationuuid === target.stationuuid) {
+        audio.pause();
+        audio.dataset.uuid = '';
+        audio.src = ep.url;
+        void prepareStationSwing(target);
+        if (autoPlay) void playStation(target, currentIndex);
+    } else if (autoPlay) {
+        const idx = stations.findIndex(item => item.stationuuid === target.stationuuid);
+        void playStation(target, idx);
     }
 }
 let mediaSessionProgramTitle = '';
@@ -1758,9 +1850,10 @@ async function playStation(station, index) {
         audio.pause();
         setCurrentStation(station, index);
     }
-    if (changed || audio.dataset.uuid !== station.stationuuid || audio.src !== station.url_resolved) {
+    const targetUrl = effectiveStationUrl(station);
+    if (changed || audio.dataset.uuid !== station.stationuuid || audio.getAttribute('src') !== targetUrl) {
         audio.dataset.uuid = station.stationuuid;
-        audio.src = station.url_resolved;
+        audio.src = targetUrl;
     }
     receiverInstruments.arm();
 
@@ -1786,7 +1879,7 @@ async function playStation(station, index) {
 
     if (receiverInstruments.fallbackToPlayback()) {
         setPlayerState('loading', 'TUNING', `Opening ${station.name} without the live meter...`);
-        audio.src = station.url_resolved;
+        audio.src = effectiveStationUrl(station);
         receiverInstruments.arm();
         try {
             await audio.play();
@@ -2052,7 +2145,7 @@ function bindReceiverAudio() {
         });
         setPlayerState('playing', 'ON AIR', `Playing ${currentStation?.name || 'station'}.`);
         reportMediaSurface(currentStation, 'ready', 'ON AIR', 'Playable audio confirmed by the main receiver.');
-        if (currentStation?.swing_cues) {
+        if (effectiveStationCues(currentStation)) {
             stepSwingCue(activeSwingCueIndex < 0);
             startSwingWatch();
         }
@@ -2062,7 +2155,7 @@ function bindReceiverAudio() {
     listen('timeupdate', () => {
         const progressed = audio.currentTime > lastPlaybackTime;
         lastPlaybackTime = audio.currentTime;
-        if (currentStation?.swing_cues) stepSwingCue(false);
+        if (effectiveStationCues(currentStation)) stepSwingCue(false);
         if (progressed && currentStation && playbackIntent === 'playing' && !audio.paused
             && audio.readyState >= 3 && nowPlaying.dataset.state === 'loading') {
             playPending = false;
@@ -2100,6 +2193,12 @@ function bindReceiverAudio() {
         if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'none';
     });
 
+    listen('ended', () => {
+        if (currentStation?.episodes?.length > 1 && playbackIntent === 'playing') {
+            switchPodcastEpisode(podcastEpisodeIndex + 1, { autoPlay: true });
+        }
+    });
+
     listen('stalled', () => {
         if (currentStation && playbackIntent === 'playing' && !audio.paused && audio.readyState < 3) {
             setPlayerState('loading', 'BUFFERING', `${currentStation.name} is taking longer than expected...`);
@@ -2115,6 +2214,27 @@ stationHome.addEventListener('click', event => {
 
 bindMediaSession();
 updateFavoriteControls();
+updatePodcastControlsUi();
+varianceToggleButton?.addEventListener('click', () => {
+    varianceEnabled = !varianceEnabled;
+    try { localStorage.setItem(VARIANCE_KEY, varianceEnabled ? '1' : '0'); } catch {}
+    updatePodcastControlsUi();
+    if (effectiveStationCues(currentStation)) {
+        stepSwingCue(true);
+    }
+});
+paceToggleButton?.addEventListener('click', () => {
+    const idx = PACE_STEPS.indexOf(podcastBasePace);
+    podcastBasePace = PACE_STEPS[(idx + 1) % PACE_STEPS.length];
+    try { localStorage.setItem(PACE_KEY, String(podcastBasePace)); } catch {}
+    updatePodcastControlsUi();
+    if (effectiveStationCues(currentStation)) {
+        stepSwingCue(true);
+    }
+});
+episodeNextButton?.addEventListener('click', () => {
+    switchPodcastEpisode(podcastEpisodeIndex + 1, { autoPlay: true });
+});
 setActivePreset('top20');
 selectInitialStation();
 loadStations({ kind: 'top20' });
