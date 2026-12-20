@@ -77,6 +77,7 @@
                 <div class="time-meta">
                     <span id="seconds" class="seconds">00</span>
                     <span id="ampm" class="ampm">AM</span>
+                    <span id="clock-zone" class="clock-zone" hidden></span>
                 </div>
             </div>
 
@@ -123,11 +124,11 @@
             <!-- Date -->
             <div class="date-display" id="date">Loading...</div>
 
-            <!-- Time zones: three small clocks in one row -->
+            <!-- Time zones: three small clocks in one row; pressing one puts its time on the big clock -->
             <div class="zone-strip" id="zones" role="group" aria-label="Time zones">
-                <div class="zone" data-zone="America/Los_Angeles" title="Los Angeles"><span class="zone-time">--:--</span><span class="zone-name">PST</span></div>
-                <div class="zone" data-zone="America/Chicago" title="Chicago"><span class="zone-time">--:--</span><span class="zone-name">CST</span></div>
-                <div class="zone" data-zone="Europe/London" data-locale="en-GB" title="London"><span class="zone-time">--:--</span><span class="zone-name">GMT</span></div>
+                <button type="button" class="zone" data-zone="America/Los_Angeles" data-city="Los Angeles" title="Los Angeles: show it on the big clock" aria-pressed="false"><span class="zone-time">--:--</span><span class="zone-name">PST</span></button>
+                <button type="button" class="zone" data-zone="America/Chicago" data-city="Chicago" title="Chicago: show it on the big clock" aria-pressed="false"><span class="zone-time">--:--</span><span class="zone-name">CST</span></button>
+                <button type="button" class="zone" data-zone="Europe/London" data-locale="en-GB" data-city="London" title="London: show it on the big clock" aria-pressed="false"><span class="zone-time">--:--</span><span class="zone-name">GMT</span></button>
             </div>
 
             <!-- Ways in: a door for each part of the site -->

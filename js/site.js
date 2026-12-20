@@ -255,6 +255,30 @@ const ThemeManager = {
 
 // === Clock ===
 const ClockManager = {
+    // The big clock shows this device's own time, or a zone picked from the small clocks (ZoneClocks).
+    zone: null,
+    zoneParts: null,
+    zoneOffset: 0,
+    zoneMinute: null,
+
+    setZone(timeZone) {
+        this.zone = timeZone || null;
+        this.zoneParts = timeZone ? new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }) : null;
+        this.zoneMinute = null;
+    },
+
+    /** The picked zone's wall clock, as a Date read with getUTC*: its offset from UTC is worked out once a minute. */
+    zoneWall(now) {
+        const minute = Math.floor(now.getTime() / 60000);
+        if (this.zoneMinute !== minute) {
+            const p = Object.fromEntries(this.zoneParts.formatToParts(now).map((x) => [x.type, x.value]));
+            const asUtc = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second);
+            this.zoneOffset = asUtc - Math.floor(now.getTime() / 1000) * 1000;
+            this.zoneMinute = minute;
+        }
+        return new Date(now.getTime() + this.zoneOffset);
+    },
+
     init() {
         this.generateHourMarkers();
         this.animate();
@@ -281,9 +305,10 @@ const ClockManager = {
 
     update() {
         const now = new Date();
-        const hours = now.getHours();
-        const minutes = now.getMinutes();
-        const seconds = now.getSeconds();
+        const wall = this.zone ? this.zoneWall(now) : null;
+        const hours = wall ? wall.getUTCHours() : now.getHours();
+        const minutes = wall ? wall.getUTCMinutes() : now.getMinutes();
+        const seconds = wall ? wall.getUTCSeconds() : now.getSeconds();
         const milliseconds = now.getMilliseconds();
 
         const displayHours = hours % 12 || 12;
@@ -301,7 +326,7 @@ const ClockManager = {
         if (elAmPm) elAmPm.textContent = ampm;
 
         if (elDate) {
-            const options = { weekday: 'long', month: 'long', day: 'numeric' };
+            const options = { weekday: 'long', month: 'long', day: 'numeric', ...(this.zone ? { timeZone: this.zone } : {}) };
             elDate.textContent = now.toLocaleDateString('en-US', options);
         }
 
@@ -337,7 +362,9 @@ const HQ_POINT = { latitude: 30.2122, longitude: -92.0200 };
 // === Time zones ===
 // Three small clocks under the date: Pacific, Central and London, each named by the clock it keeps right now:
 // PST, CST and GMT in winter, PDT, CDT and BST in summer (London's names come from the British spelling of the zone,
-// data-locale="en-GB"). When it's already another day in a zone, that day shows by its name.
+// data-locale="en-GB"). When it's already another day in a zone, that day shows by its name. Pressing a clock puts
+// its zone on the big clock (digits, compass hands, date) with the zone's name beside AM/PM; pressing it again, or
+// another one, moves it. Nothing is remembered between visits: the big clock opens on the device's own time.
 const ZoneClocks = {
     timer: null,
 
@@ -365,8 +392,28 @@ const ZoneClocks = {
                 date: new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short' }),
             };
         });
+        this.picked = null;
+        this.bigName = document.getElementById('clock-zone');
+        strip.querySelectorAll('.zone').forEach((el, i) => {
+            el.addEventListener('click', () => this.pick(this.picked === i ? null : i));
+        });
         this.tick();
         document.addEventListener('visibilitychange', () => { if (!document.hidden) this.tick(); });
+    },
+
+    pick(i) {
+        this.picked = i;
+        const els = document.querySelectorAll('#zones .zone');
+        els.forEach((el, j) => el.setAttribute('aria-pressed', String(j === i)));
+        if (typeof ClockManager !== 'undefined') ClockManager.setZone(i === null ? null : els[i].dataset.zone);
+        this.nameBig();
+    },
+
+    nameBig() {
+        if (!this.bigName) return;
+        const z = this.picked === null ? null : this.zones[this.picked];
+        this.bigName.hidden = !z;
+        this.bigName.textContent = z ? z.label.textContent : '';
     },
 
     tick() {
@@ -383,6 +430,7 @@ const ZoneClocks = {
             const there = `${part(z.date, 'month')}/${part(z.date, 'day')}/${part(z.date, 'year')}`;
             z.day.textContent = there === today ? '' : part(z.date, 'weekday');
         }
+        this.nameBig();
         // the next tick lands just after the minute turns
         this.timer = setTimeout(() => this.tick(), 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 50);
     },

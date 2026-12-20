@@ -62,17 +62,77 @@
         </header>
 
         <div class="directory-grid">
+            <!-- First the ones that do a job, then the reading and the bits, then the parts of the site, then the pieces to look at -->
+            <section class="directory-section">
+                <h2>Apps</h2>
+                <div class="link-grid wall">
+                    <a href="/rgmeteo/" class="link-card">
+                        <img class="link-shot" src="/assets/thumbs/weather.jpg" srcset="/assets/thumbs/weather.jpg 800w, /assets/thumbs/weather-1200.jpg 1200w" sizes="(max-width: 600px) 100vw, 340px" alt="" width="800" height="600" loading="lazy" decoding="async">
+                        <span class="link-icon">◎</span>
+                        <span class="link-copy">
+                            <span class="link-text">Weather</span>
+                            <span class="link-detail">An animated weather globe.</span>
+                        </span>
+                    </a>
+                    <a href="/music/broadcast" class="link-card">
+                        <img class="link-shot" src="/assets/thumbs/broadcast.jpg" srcset="/assets/thumbs/broadcast.jpg 800w, /assets/thumbs/broadcast-1200.jpg 1200w" sizes="(max-width: 600px) 100vw, 340px" alt="" width="800" height="600" loading="lazy" decoding="async">
+                        <span class="link-icon">◔</span>
+                        <span class="link-copy">
+                            <span class="link-text">RG Broadcast</span>
+                            <span class="link-detail">Internet radio</span>
+                        </span>
+                    </a>
+                    <a href="/scrub/" class="link-card tells">
+                        <img class="link-shot" src="/assets/thumbs/scrub.jpg" srcset="/assets/thumbs/scrub.jpg 800w, /assets/thumbs/scrub-1200.jpg 1200w" sizes="(max-width: 600px) 100vw, 340px" alt="" width="800" height="600" loading="lazy" decoding="async">
+                        <span class="link-icon">✦</span>
+                        <span class="link-copy">
+                            <span class="link-text">Photo Scrubber</span>
+                            <span class="link-detail">Shows the location, phone and date hidden inside a photo, then takes them out. Nothing is uploaded: the person who made this page can't see your photos or who visits.</span>
+                        </span>
+                    </a>
+                </div>
+            </section>
+
+            <section class="directory-section">
+                <h2>Archive</h2>
+                <div class="link-grid wall">
+                    <a href="/archive/books" class="link-card">
+                        <img class="link-shot" src="/assets/thumbs/books.jpg" srcset="/assets/thumbs/books.jpg 800w, /assets/thumbs/books-1200.jpg 1200w" sizes="(max-width: 600px) 100vw, 340px" alt="" width="800" height="600" loading="lazy" decoding="async">
+                        <span class="link-icon">▤</span>
+                        <span class="link-copy">
+                            <span class="link-text">Books</span>
+                            <span class="link-detail">One pull a day, with every previous book kept on the shelf.</span>
+                        </span>
+                    </a>
+                </div>
+            </section>
+
+            <section class="directory-section">
+                <h2>TBP</h2>
+                <div class="link-grid wall">
+                    <a href="/tbp/lahey" class="link-card">
+                        <img class="link-shot" src="/assets/thumbs/lahey.jpg" srcset="/assets/thumbs/lahey.jpg 800w, /assets/thumbs/lahey-1200.jpg 1200w" sizes="(max-width: 600px) 100vw, 340px" alt="" width="800" height="600" loading="lazy" decoding="async">
+                        <span class="link-icon">☈</span>
+                        <span class="link-copy">
+                            <span class="link-text">Lahey</span>
+                            <span class="link-detail">The Liquor Weather Report</span>
+                        </span>
+                    </a>
+                    <a href="/tbp/rickyisms" class="link-card">
+                        <img class="link-shot" src="/assets/thumbs/rickyisms.jpg" srcset="/assets/thumbs/rickyisms.jpg 800w, /assets/thumbs/rickyisms-1200.jpg 1200w" sizes="(max-width: 600px) 100vw, 340px" alt="" width="800" height="600" loading="lazy" decoding="async">
+                        <span class="link-icon">❝</span>
+                        <span class="link-copy">
+                            <span class="link-text">Rickyisms</span>
+                            <span class="link-detail">Word repair, Ricky-style</span>
+                        </span>
+                    </a>
+                </div>
+            </section>
+
             <!-- HQ: the top of each part of the site -->
             <section class="directory-section directory-section--hq">
                 <h2>HQ</h2>
                 <div class="link-grid wall">
-                    <div class="link-card is-private" aria-disabled="true" title="365 is a private repo now">
-                        <span class="link-icon">◌</span>
-                        <span class="link-copy">
-                            <span class="link-text">365</span>
-                            <span class="link-detail">Daily builds &amp; field notes · private repo now</span>
-                        </span>
-                    </div>
                     <a href="/archive" class="link-card">
                         <img class="link-shot" src="/assets/thumbs/archive.jpg" srcset="/assets/thumbs/archive.jpg 800w, /assets/thumbs/archive-1200.jpg 1200w" sizes="(max-width: 600px) 100vw, 340px" alt="" width="800" height="600" loading="lazy" decoding="async">
                         <span class="link-icon">&#9636;</span>
@@ -105,35 +165,33 @@
                             <span class="link-detail">Sunnyvale transmissions</span>
                         </span>
                     </a>
+                    <div class="link-card is-private" aria-disabled="true" title="365 is a private repo now">
+                        <span class="link-icon">◌</span>
+                        <span class="link-copy">
+                            <span class="link-text">365</span>
+                            <span class="link-detail">Daily builds &amp; field notes · private repo now</span>
+                        </span>
+                    </div>
                 </div>
             </section>
 
-            <!-- Then every piece, under the same groups the menu uses -->
             <section class="directory-section">
                 <h2>Visuals</h2>
                 <div class="link-grid wall">
-                    <a href="/rgmeteo/" class="link-card">
-                        <img class="link-shot" src="/assets/thumbs/weather.jpg" srcset="/assets/thumbs/weather.jpg 800w, /assets/thumbs/weather-1200.jpg 1200w" sizes="(max-width: 600px) 100vw, 340px" alt="" width="800" height="600" loading="lazy" decoding="async">
-                        <span class="link-icon">◎</span>
-                        <span class="link-copy">
-                            <span class="link-text">Weather</span>
-                            <span class="link-detail">An animated weather globe.</span>
-                        </span>
-                    </a>
-                    <a href="/screensaver" class="link-card">
-                        <img class="link-shot" src="/assets/thumbs/screensaver.jpg" srcset="/assets/thumbs/screensaver.jpg 800w, /assets/thumbs/screensaver-1200.jpg 1200w" sizes="(max-width: 600px) 100vw, 340px" alt="" width="800" height="600" loading="lazy" decoding="async">
-                        <span class="link-icon">◆</span>
-                        <span class="link-copy">
-                            <span class="link-text">Screensaver</span>
-                            <span class="link-detail">Rotating globe</span>
-                        </span>
-                    </a>
                     <a href="/observatory" class="link-card">
                         <img class="link-shot" src="/assets/thumbs/observatory.jpg" srcset="/assets/thumbs/observatory.jpg 800w, /assets/thumbs/observatory-1200.jpg 1200w" sizes="(max-width: 600px) 100vw, 340px" alt="" width="800" height="600" loading="lazy" decoding="async">
                         <span class="link-icon">◍</span>
                         <span class="link-copy">
                             <span class="link-text">Observatory</span>
                             <span class="link-detail">A room to arrange</span>
+                        </span>
+                    </a>
+                    <a href="https://doomswitch541-prog.github.io/rg-player/" target="_blank" rel="noopener" class="link-card external">
+                        <img class="link-shot" src="/assets/thumbs/rg-player.jpg" srcset="/assets/thumbs/rg-player.jpg 800w, /assets/thumbs/rg-player-1200.jpg 1200w" sizes="(max-width: 600px) 100vw, 340px" alt="" width="800" height="600" loading="lazy" decoding="async">
+                        <span class="link-icon">▷</span>
+                        <span class="link-copy">
+                            <span class="link-text">RG Player</span>
+                            <span class="link-detail">Audio-reactive rooms</span>
                         </span>
                     </a>
                     <a href="/refusal-art" class="link-card">
@@ -168,76 +226,12 @@
                             <span class="link-detail">Active listening</span>
                         </span>
                     </a>
-                    <a href="https://doomswitch541-prog.github.io/rg-player/" target="_blank" rel="noopener" class="link-card external">
-                        <img class="link-shot" src="/assets/thumbs/rg-player.jpg" srcset="/assets/thumbs/rg-player.jpg 800w, /assets/thumbs/rg-player-1200.jpg 1200w" sizes="(max-width: 600px) 100vw, 340px" alt="" width="800" height="600" loading="lazy" decoding="async">
-                        <span class="link-icon">▷</span>
+                    <a href="/screensaver" class="link-card">
+                        <img class="link-shot" src="/assets/thumbs/screensaver.jpg" srcset="/assets/thumbs/screensaver.jpg 800w, /assets/thumbs/screensaver-1200.jpg 1200w" sizes="(max-width: 600px) 100vw, 340px" alt="" width="800" height="600" loading="lazy" decoding="async">
+                        <span class="link-icon">◆</span>
                         <span class="link-copy">
-                            <span class="link-text">RG Player</span>
-                            <span class="link-detail">Audio-reactive rooms</span>
-                        </span>
-                    </a>
-                </div>
-            </section>
-
-            <section class="directory-section">
-                <h2>Archive</h2>
-                <div class="link-grid wall">
-                    <a href="/archive/books" class="link-card">
-                        <img class="link-shot" src="/assets/thumbs/books.jpg" srcset="/assets/thumbs/books.jpg 800w, /assets/thumbs/books-1200.jpg 1200w" sizes="(max-width: 600px) 100vw, 340px" alt="" width="800" height="600" loading="lazy" decoding="async">
-                        <span class="link-icon">▤</span>
-                        <span class="link-copy">
-                            <span class="link-text">Books</span>
-                            <span class="link-detail">One pull a day, with every previous book kept on the shelf.</span>
-                        </span>
-                    </a>
-                </div>
-            </section>
-
-            <section class="directory-section">
-                <h2>Listen</h2>
-                <div class="link-grid wall">
-                    <a href="/music/broadcast" class="link-card">
-                        <img class="link-shot" src="/assets/thumbs/broadcast.jpg" srcset="/assets/thumbs/broadcast.jpg 800w, /assets/thumbs/broadcast-1200.jpg 1200w" sizes="(max-width: 600px) 100vw, 340px" alt="" width="800" height="600" loading="lazy" decoding="async">
-                        <span class="link-icon">◔</span>
-                        <span class="link-copy">
-                            <span class="link-text">RG Broadcast</span>
-                            <span class="link-detail">Internet radio</span>
-                        </span>
-                    </a>
-                </div>
-            </section>
-
-            <section class="directory-section">
-                <h2>TBP</h2>
-                <div class="link-grid wall">
-                    <a href="/tbp/lahey" class="link-card">
-                        <img class="link-shot" src="/assets/thumbs/lahey.jpg" srcset="/assets/thumbs/lahey.jpg 800w, /assets/thumbs/lahey-1200.jpg 1200w" sizes="(max-width: 600px) 100vw, 340px" alt="" width="800" height="600" loading="lazy" decoding="async">
-                        <span class="link-icon">☈</span>
-                        <span class="link-copy">
-                            <span class="link-text">Lahey</span>
-                            <span class="link-detail">The Liquor Weather Report</span>
-                        </span>
-                    </a>
-                    <a href="/tbp/rickyisms" class="link-card">
-                        <img class="link-shot" src="/assets/thumbs/rickyisms.jpg" srcset="/assets/thumbs/rickyisms.jpg 800w, /assets/thumbs/rickyisms-1200.jpg 1200w" sizes="(max-width: 600px) 100vw, 340px" alt="" width="800" height="600" loading="lazy" decoding="async">
-                        <span class="link-icon">❝</span>
-                        <span class="link-copy">
-                            <span class="link-text">Rickyisms</span>
-                            <span class="link-detail">Word repair, Ricky-style</span>
-                        </span>
-                    </a>
-                </div>
-            </section>
-
-            <section class="directory-section">
-                <h2>Tools</h2>
-                <div class="link-grid wall">
-                    <a href="/scrub/" class="link-card tells">
-                        <img class="link-shot" src="/assets/thumbs/scrub.jpg" srcset="/assets/thumbs/scrub.jpg 800w, /assets/thumbs/scrub-1200.jpg 1200w" sizes="(max-width: 600px) 100vw, 340px" alt="" width="800" height="600" loading="lazy" decoding="async">
-                        <span class="link-icon">✦</span>
-                        <span class="link-copy">
-                            <span class="link-text">Photo Scrubber</span>
-                            <span class="link-detail">Shows the location, phone and date hidden inside a photo, then takes them out. Nothing is uploaded: the person who made this page can't see your photos or who visits.</span>
+                            <span class="link-text">Screensaver</span>
+                            <span class="link-detail">Rotating globe</span>
                         </span>
                     </a>
                 </div>

@@ -791,6 +791,14 @@ html[data-directory-size="large"] { --home-text: 1.16; }
   text-shadow: 0 0 20px var(--accent-glow);
 }
 
+/* the picked zone's name beside AM/PM while the big clock shows it */
+.clock-zone {
+  font-size: calc(0.875rem * var(--home-text, 1));
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
 .ampm {
   font-size: calc(0.875rem * var(--home-text, 1));
   color: var(--text-tertiary);
@@ -875,6 +883,7 @@ html[data-directory-size="large"] { --home-text: 1.16; }
   border-radius: var(--radius-md);
   transition: opacity 600ms ease;
 }
+/* each clock is a button: pressed, its zone goes on the big clock and it lights in the accent */
 .zone {
   display: flex;
   flex-direction: column;
@@ -882,8 +891,26 @@ html[data-directory-size="large"] { --home-text: 1.16; }
   gap: 3px;
   min-width: 0;
   padding: 9px 4px 8px;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background var(--transition-fast);
 }
 .zone + .zone { border-left: 1px solid var(--glass-border); }
+.zone:first-child { border-radius: var(--radius-md) 0 0 var(--radius-md); }
+.zone:last-child { border-radius: 0 var(--radius-md) var(--radius-md) 0; }
+.zone[aria-pressed="true"] { background: var(--glass-highlight); }
+.zone[aria-pressed="true"] .zone-time,
+.zone[aria-pressed="true"] .zone-name { color: var(--accent); }
+.zone:focus-visible { outline: 1px solid var(--accent); outline-offset: -3px; }
+.zone:active { background: var(--glass-highlight); }
+@media (hover: hover) and (pointer: fine) {
+  .zone:hover { background: var(--glass-highlight); }
+}
 .zone-time {
   display: flex;
   align-items: baseline;
