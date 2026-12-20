@@ -1,18 +1,18 @@
 // === RG HQ — clock, backgrounds, theme, idle ===
 // Lifted from the raccoongang clock project and stripped for static hosting:
-// no /api/* calls. Background manifest is inline; weather goes straight to
-// Open-Meteo from the browser. Health panel and news ticker were backend-only
+// no /api/* calls. Background manifest is inline; the home page makes no outside calls
+// of its own. Health panel and news ticker were backend-only
 // and are gone. Design system untouched (css/styles.css).
 
 // === Static background manifest (was GET /api/backgrounds) ===
-// Files live in /assets/backgrounds/. Original clock set — the two Discord
-// photos are in that folder but deliberately NOT in this rotation.
+// Files live in /assets/backgrounds/. Each time of day rotates through its own list every 10 minutes
+// (and on the Background button); the first in each list is the one that shows first.
 const BG = '/assets/backgrounds/';
 const BACKGROUND_MANIFEST = {
-    day:       [BG + 'bg-day-1.png', BG + 'bg-day-2.jpg', BG + 'bg-day-3.png', BG + 'bg-day-4.jpg', BG + 'bg-day-5.jpg'],
-    afternoon: [BG + 'bg-afternoon-1.jpg', BG + 'bg-afternoon-2.jpg'],
+    day:       [BG + 'bg-day-1.png', BG + 'bg-day-2.jpg', BG + 'bg-day-4.jpg', BG + 'bg-day-5.jpg'],
+    afternoon: [BG + 'bg-afternoon-2.jpg', BG + 'bg-afternoon-3.jpg', BG + 'bg-afternoon-1.jpg'],   // the first one is the one that shows first
     evening:   [BG + 'bg-evening-1.jpg', BG + 'bg-evening-2.jpg', BG + 'bg-evening-3.png'],
-    night:     [BG + 'bg-night-1.png', BG + 'bg-night-2.png', BG + 'bg-night-3.png', BG + 'bg-night-4.png'],
+    night:     [BG + 'bg-night-1.png', BG + 'bg-night-2.png', BG + 'bg-night-3.png', BG + 'bg-night-4.png', BG + 'bg-night-5.png', BG + 'bg-night-6.jpg'],
 };
 
 // === Shared Navigation ===
@@ -26,7 +26,7 @@ function renderThemeButtons() {
 }
 
 // === The real sky over HQ ===
-// Where the sun and the moon stand right now, seen from the site's own point (the campus the weather pill reads).
+// Where the sun and the moon stand right now, seen from the site's own point (HQ_POINT).
 // The backgrounds follow the real sun, and the home page's compass carries both, the moon in its real phase.
 // Low-precision sums, good to a degree or two; the same ones the screensaver's globe uses.
 const Sky = {
@@ -52,7 +52,7 @@ const Sky = {
     },
     // from the site's point: compass bearing (0 = north, clockwise), height above the horizon, and whether it's past its high point
     seen(point) {
-        const R = this.RAD, lat = HomeWeather.latitude * R, dec = point.lat * R, h = (HomeWeather.longitude - point.lon) * R;
+        const R = this.RAD, lat = HQ_POINT.latitude * R, dec = point.lat * R, h = (HQ_POINT.longitude - point.lon) * R;
         const height = Math.asin(Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(h));
         const bearing = Math.atan2(-Math.sin(h) * Math.cos(dec), Math.sin(dec) * Math.cos(lat) - Math.cos(dec) * Math.sin(lat) * Math.cos(h));
         return { bearing: (bearing / R + 360) % 360, height: height / R, west: Math.sin(h) > 0 };
@@ -329,139 +329,62 @@ const ClockManager = {
     }
 };
 
-// === Home Weather ===
-// A fixed public point (the university campus) keeps the readout useful without
-// requesting device location. Open-Meteo provides the current modelled conditions directly.
-const HomeWeather = {
-    latitude: 30.2122,
-    longitude: -92.0200,
-    refreshMs: 15 * 60 * 1000,
-    conditions: {
-        0: 'Clear', 1: 'Mostly clear', 2: 'Partly cloudy', 3: 'Overcast',
-        45: 'Fog', 48: 'Rime fog',
-        51: 'Light drizzle', 53: 'Drizzle', 55: 'Heavy drizzle',
-        56: 'Freezing drizzle', 57: 'Heavy freezing drizzle',
-        61: 'Light rain', 63: 'Rain', 65: 'Heavy rain',
-        66: 'Freezing rain', 67: 'Heavy freezing rain',
-        71: 'Light snow', 73: 'Snow', 75: 'Heavy snow', 77: 'Snow grains',
-        80: 'Light showers', 81: 'Showers', 82: 'Heavy showers',
-        85: 'Snow showers', 86: 'Heavy snow showers',
-        95: 'Thunderstorm', 96: 'Storm + hail', 99: 'Heavy storm + hail',
-    },
+// === HQ's point on the map ===
+// The sun and moon on the compass and the skies are worked out for this fixed public point (the university campus).
+// Nothing about the visitor's location is read or sent.
+const HQ_POINT = { latitude: 30.2122, longitude: -92.0200 };
 
-    // 8-point compass. Open-Meteo gives the bearing the wind blows *from*, so a
-    // north wind (0°) is named "N". The label shows that source; the arrow points
-    // the way the wind is actually heading (downwind = source + 180°).
-    cardinal(deg) {
-        const points = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-        return points[Math.round(deg / 45) % 8];
-    },
-
-    // Last good reading survives a reload, so a single Open-Meteo blip never
-    // blanks the strip — we keep showing the most recent conditions instead of
-    // "Weather unavailable". Coordinates stay server-side of the readout; the UI
-    // only ever renders temperature, sky, and wind.
-    cacheKey: 'hq-weather-last',
-    attempts: 3,
+// === Time zones ===
+// Three small clocks under the date: Pacific, Central and London, each named by the clock it keeps right now:
+// PST, CST and GMT in winter, PDT, CDT and BST in summer (London's names come from the British spelling of the zone,
+// data-locale="en-GB"). When it's already another day in a zone, that day shows by its name.
+const ZoneClocks = {
+    timer: null,
 
     init() {
-        this.pill = document.getElementById('weather');
-        this.temp = document.getElementById('weather-temp');
-        this.description = document.getElementById('weather-desc');
-        this.windText = document.getElementById('weather-wind-text');
-        this.windArrow = document.getElementById('wind-arrow');
-        if (!this.pill || !this.temp || !this.description) return;
-
-        this.pill.hidden = false;
-        this.pill.removeAttribute('aria-hidden');
-        this.pill.setAttribute('aria-live', 'polite');
-        this.pill.title = 'HQ weather via Open-Meteo';
-        this.paint(this.readCache());   // show last-good instantly, if we have it
-        this.refresh();
-        setInterval(() => this.refresh(), this.refreshMs);
-    },
-
-    readCache() {
-        try {
-            const raw = localStorage.getItem(this.cacheKey);
-            const reading = raw ? JSON.parse(raw) : null;
-            return reading && Number.isFinite(reading.temperature) ? reading : null;
-        } catch { return null; }
-    },
-
-    hasReading() {
-        return this.readCache() || this.temp.textContent !== '--°';
-    },
-
-    paint(reading) {
-        if (!reading) return;
-        this.temp.textContent = `${Math.round(reading.temperature)}°`;
-        this.description.textContent = this.conditions[reading.code] || 'Current weather';
-        if (this.windText && Number.isFinite(reading.windSpeed) && Number.isFinite(reading.windDir)) {
-            const from = this.cardinal(reading.windDir);
-            this.windText.textContent = `${from} ${Math.round(reading.windSpeed)}mph`;
-            if (this.windArrow) this.windArrow.style.transform = `rotate(${(reading.windDir + 180) % 360}deg)`;
-            this.pill.title = `Wind from the ${from} at ${Math.round(reading.windSpeed)} mph — HQ weather via Open-Meteo`;
-        }
-        this.pill.classList.remove('weather-unavailable');
-    },
-
-    async fetchOnce() {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 8000);
-        const params = new URLSearchParams({
-            latitude: this.latitude,
-            longitude: this.longitude,
-            current: 'temperature_2m,weather_code,wind_speed_10m,wind_direction_10m',
-            temperature_unit: 'fahrenheit',
-            wind_speed_unit: 'mph',
-            timezone: 'auto',
-            forecast_days: '1',
-        });
-        try {
-            const response = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`, {
-                signal: controller.signal,
-                cache: 'no-store',
-            });
-            if (!response.ok) throw new Error(`Weather request failed: ${response.status}`);
-            const data = await response.json();
-            const temperature = Number(data.current?.temperature_2m);
-            const code = Number(data.current?.weather_code);
-            if (!Number.isFinite(temperature) || !Number.isFinite(code)) {
-                throw new Error('Weather response was incomplete');
-            }
+        const strip = document.getElementById('zones');
+        if (!strip) return;
+        this.zones = [...strip.querySelectorAll('.zone')].map((el) => {
+            const timeZone = el.dataset.zone;
+            const time = document.createElement('span');
+            time.className = 'zone-time';
+            const hm = document.createElement('span');
+            const ampm = document.createElement('span');
+            ampm.className = 'zone-ampm';
+            time.append(hm, ampm);
+            const name = document.createElement('span');
+            name.className = 'zone-name';
+            const label = document.createElement('span');
+            const day = document.createElement('span');
+            day.className = 'zone-day';
+            name.append(label, day);
+            el.replaceChildren(time, name);
             return {
-                temperature, code,
-                windSpeed: Number(data.current?.wind_speed_10m),
-                windDir: Number(data.current?.wind_direction_10m),
+                hm, ampm, label, day,
+                clock: new Intl.DateTimeFormat(el.dataset.locale || 'en-US', { timeZone, hour: 'numeric', minute: '2-digit', hour12: true, timeZoneName: 'short' }),
+                date: new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short' }),
             };
-        } finally {
-            clearTimeout(timeout);
-        }
+        });
+        this.tick();
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) this.tick(); });
     },
 
-    async refresh() {
-        for (let attempt = 1; attempt <= this.attempts; attempt++) {
-            try {
-                const reading = await this.fetchOnce();
-                this.paint(reading);
-                try { localStorage.setItem(this.cacheKey, JSON.stringify({ ...reading, at: Date.now() })); } catch {}
-                return;
-            } catch (error) {
-                if (attempt < this.attempts) {
-                    await new Promise(resolve => setTimeout(resolve, 1500 * attempt));
-                    continue;
-                }
-                console.warn('[weather] Open-Meteo unavailable', error);
-                // A blip after we already had a reading leaves the last-good one
-                // on screen. Only blank out when there's genuinely nothing to show.
-                if (this.hasReading()) return;
-                this.temp.textContent = '--°';
-                this.description.textContent = 'Weather unavailable';
-                if (this.windText) this.windText.textContent = '--';
-                this.pill.classList.add('weather-unavailable');
-            }
+    tick() {
+        clearTimeout(this.timer);
+        const now = new Date();
+        const today = `${now.getMonth() + 1}/${now.getDate()}/${now.getFullYear()}`;
+        for (const z of this.zones) {
+            const part = (fmt, type) => (fmt.formatToParts(now).find((p) => p.type === type) || {}).value || '';
+            const clockParts = z.clock.formatToParts(now);
+            const get = (type) => (clockParts.find((p) => p.type === type) || {}).value || '';
+            z.hm.textContent = `${get('hour')}:${get('minute')}`;
+            z.ampm.textContent = get('dayPeriod').replace(/\./g, '').toUpperCase();
+            z.label.textContent = get('timeZoneName');
+            const there = `${part(z.date, 'month')}/${part(z.date, 'day')}/${part(z.date, 'year')}`;
+            z.day.textContent = there === today ? '' : part(z.date, 'weekday');
         }
+        // the next tick lands just after the minute turns
+        this.timer = setTimeout(() => this.tick(), 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 50);
     },
 };
 
@@ -581,7 +504,7 @@ document.addEventListener('DOMContentLoaded', () => {
     ThemeManager.init();
     if (document.getElementById('hours')) ClockManager.init();
     IdleManager.init();
-    HomeWeather.init();
+    ZoneClocks.init();
     SkyMarks.init();
     EffectSwitch.init();
     NavFit.init();

@@ -103,7 +103,13 @@ const SiteNavigation = {
                         '</div>' +
                     '</section>';
                 }).join('') +
-            '</nav>';
+            '</nav>' +
+            // The footer closes the menu off at the bottom, with three things to do from any page.
+            '<div class="nav-drawer-foot">' +
+                '<button type="button" class="nav-drawer-tool" data-tool="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11M8 7.5l4-4 4 4"/><path d="M8.5 10.5H6.5a1 1 0 0 0-1 1V19a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-7.5a1 1 0 0 0-1-1h-2"/></svg><span>Share</span></button>' +
+                `<a class="nav-drawer-tool" href="/directory"${path === '/directory' ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/></svg><span>Directory</span></a>` +
+                '<button type="button" class="nav-drawer-tool" data-tool="random"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.5c2 0 3.2 1 4.3 2.6l1.4 2.1c1.1 1.6 2.3 2.6 4.3 2.6H20"/><path d="M4 17h3.5c1.4 0 2.4-.5 3.2-1.3M13.3 8.3c.8-.8 1.8-1.3 3.2-1.3H20"/><path d="M17.5 4.5 20 7l-2.5 2.5M17.5 14.8l2.5 2.5-2.5 2.5"/></svg><span>Random</span></button>' +
+            '</div>';
 
         document.body.append(scrim, drawer, btn);
 
@@ -137,5 +143,36 @@ const SiteNavigation = {
         scrim.addEventListener('click', close);
         drawer.querySelector('.nav-drawer-close').addEventListener('click', close);
         document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+
+        // Share: the phone's share sheet for this page; where there's none, the link is copied and the button says so.
+        const share = drawer.querySelector('[data-tool="share"]');
+        const shareWord = share.querySelector('span');
+        share.addEventListener('click', async () => {
+            const url = location.href.split('#')[0];
+            if (navigator.share) {
+                try { await navigator.share({ title: document.title, url }); } catch { /* closed without sharing */ }
+                return;
+            }
+            let copied = false;
+            try { await navigator.clipboard.writeText(url); copied = true; } catch {
+                const box = document.createElement('textarea');
+                box.value = url;
+                box.setAttribute('readonly', '');
+                box.className = 'nav-copy-box';
+                document.body.append(box);
+                box.select();
+                try { copied = document.execCommand('copy'); } catch { copied = false; }
+                box.remove();
+            }
+            shareWord.textContent = copied ? 'Copied' : 'Share';
+            if (copied) setTimeout(() => { shareWord.textContent = 'Share'; }, 1800);
+        });
+
+        // Random: any page in the list that goes somewhere, other than this one.
+        drawer.querySelector('[data-tool="random"]').addEventListener('click', () => {
+            const pages = [...new Set(this.groups.flatMap((g) => g.links.filter(([, , note]) => !note).map(([href]) => href)))]
+                .filter((href) => href.replace(/\/$/, '') !== path.replace(/\/$/, '') && href !== '/');
+            location.href = pages[Math.floor(Math.random() * pages.length)];
+        });
     },
 };

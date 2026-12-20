@@ -227,7 +227,7 @@ body::before {
 body.idle { cursor: none; }
 body.idle .navbar,
 body.idle .home-ways,
-body.idle .weather-pill,
+body.idle .zone-strip,
 body.idle .date-display,
 body.idle .time-meta {
   opacity: 0;
@@ -235,7 +235,6 @@ body.idle .time-meta {
   transition: opacity 1.2s ease;
 }
 .navbar,
-.weather-pill,
 .date-display,
 .time-meta {
   transition: opacity 600ms ease;
@@ -419,8 +418,42 @@ body.nav-open .nav-drawer { transform: translateX(0); }
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
   scrollbar-color: var(--glass-border-hover) transparent;
-  padding: 0 4px max(var(--space-md), env(safe-area-inset-bottom)) 0;
+  padding: 0 4px var(--space-md) 0;
 }
+
+/* The drawer's footer: a floor under the list, with Share, Directory and Random. */
+.nav-drawer-foot {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--glass-border);
+}
+.nav-drawer-tool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 60px;
+  padding: 8px 4px;
+  color: var(--text-secondary);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color var(--transition-fast), background var(--transition-fast);
+}
+.nav-drawer-tool svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.nav-drawer-tool[aria-current="page"] { color: var(--accent); }
+.nav-drawer-tool:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+.nav-copy-box { position: fixed; top: 0; left: -9999px; opacity: 0; }
 
 .nav-drawer-links::-webkit-scrollbar { width: 4px; }
 .nav-drawer-links::-webkit-scrollbar-thumb { background: var(--glass-border-hover); border-radius: 999px; }
@@ -544,6 +577,7 @@ body.nav-open .nav-drawer { transform: translateX(0); }
   .nav-drawer-close:hover { color: var(--text-primary); background: var(--glass-highlight); }
   .nav-drawer-links a:hover { color: var(--text-primary); background: var(--glass-bg); }
   .nav-drawer-cat:hover { color: var(--text-primary); background: var(--glass-bg); }
+  .nav-drawer-tool:hover { color: var(--text-primary); background: var(--glass-bg); }
   .nav-drawer-cat:hover .nav-drawer-cat-chevron { color: var(--text-secondary); }
   .nav-drawer-cat:hover .nav-drawer-cat-rule { background: var(--glass-border-hover); }
   .nav-drawer-links a:hover .nav-drawer-label { transform: translateX(4px); }
@@ -830,23 +864,56 @@ html[data-directory-size="large"] { --home-text: 1.16; }
   text-transform: capitalize;
 }
 
-/* === Weather Pill === */
-.weather-pill {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  padding: var(--space-xs) var(--space-md);
+/* === Time zones: three small clocks in one glass row, the same single row on a phone === */
+.zone-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(100%, 26rem);
   background: var(--glass-bg);
   backdrop-filter: blur(10px);
   border: 1px solid var(--glass-border);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-md);
+  transition: opacity 600ms ease;
+}
+.zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 9px 4px 8px;
+}
+.zone + .zone { border-left: 1px solid var(--glass-border); }
+.zone-time {
+  display: flex;
+  align-items: baseline;
+  gap: 0.28em;
+  font-weight: 300;
+  font-size: calc(1.3rem * var(--home-text, 1));
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+.zone-ampm,
+.zone-name {
   font-family: 'JetBrains Mono', monospace;
-  font-size: max(0.75rem, calc(0.8125rem * var(--home-text, 1)));
-  color: var(--text-secondary);
-  transition: all var(--transition-fast);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.zone-ampm { color: var(--text-secondary); }
+.zone-name { color: var(--text-secondary); }
+/* the day's name, only when it's already another day there */
+.zone-day:not(:empty) { margin-left: 0.5em; color: var(--accent); }
+@media (max-width: 360px) {
+  .zone-ampm, .zone-name { letter-spacing: 0.02em; }
+  .zone-time { font-size: calc(1.15rem * var(--home-text, 1)); }
 }
 
-/* === Ways in: one row under the weather, a door for each part of the site === */
+/* === Ways in: one row under the time zones, a door for each part of the site === */
 .home-ways {
   display: flex;
   justify-content: center;
@@ -889,35 +956,6 @@ html[data-directory-size="large"] { --home-text: 1.16; }
 .sky-moon { filter: drop-shadow(0 0 2.5px rgba(241, 236, 221, 0.55)); transition: opacity 600ms ease; }
 .sky-moon circle { fill: rgba(150, 160, 180, 0.34); }
 .sky-moon path { fill: #f1ecdd; }
-
-.weather-pill:hover {
-  border-color: var(--glass-border-hover);
-  background: var(--glass-highlight);
-}
-
-.weather-pill.weather-unavailable { opacity: 0.62; }
-
-.weather-divider {
-  width: 1px;
-  height: 14px;
-  background: var(--glass-border);
-}
-
-.weather-wind {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.wind-arrow {
-  width: 12px;
-  height: 12px;
-  color: var(--accent);
-  transform: rotate(0deg);
-  transform-origin: center;
-  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-  filter: drop-shadow(0 0 4px var(--accent-glow));
-}
 
 /* === Action button (the 404 page's way back to the clock) === */
 .action-btn {

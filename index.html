@@ -123,18 +123,11 @@
             <!-- Date -->
             <div class="date-display" id="date">Loading...</div>
 
-            <!-- Weather Pill -->
-            <div class="weather-pill" id="weather">
-                <span id="weather-temp">--°</span>
-                <span class="weather-divider"></span>
-                <span id="weather-desc">--</span>
-                <span class="weather-divider"></span>
-                <span id="weather-wind" class="weather-wind">
-                    <svg class="wind-arrow" id="wind-arrow" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M12 3 L12 21 M12 3 L7.5 8.5 M12 3 L16.5 8.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                    <span id="weather-wind-text">--</span>
-                </span>
+            <!-- Time zones: three small clocks in one row -->
+            <div class="zone-strip" id="zones" role="group" aria-label="Time zones">
+                <div class="zone" data-zone="America/Los_Angeles" title="Los Angeles"><span class="zone-time">--:--</span><span class="zone-name">PST</span></div>
+                <div class="zone" data-zone="America/Chicago" title="Chicago"><span class="zone-time">--:--</span><span class="zone-name">CST</span></div>
+                <div class="zone" data-zone="Europe/London" data-locale="en-GB" title="London"><span class="zone-time">--:--</span><span class="zone-name">GMT</span></div>
             </div>
 
             <!-- Ways in: a door for each part of the site -->

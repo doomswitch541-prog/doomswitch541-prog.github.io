@@ -342,7 +342,14 @@
   .nav-drawer-private { display:flex; align-items:baseline; gap:.2em; padding:13px 14px 13px 18px; font-size:16px; color:#9fefff; opacity:.42; cursor:default; }
   .private-note { margin-left:.45em; font-size:.75rem; letter-spacing:.06em; text-transform:uppercase; }
   .nav-drawer-links a:focus-visible, .nav-drawer-cat:focus-visible, .nav-drawer-close:focus-visible, .nav-menu-btn:focus-visible { outline:1px solid var(--accent); outline-offset:3px; }
+  /* the footer: a floor under the list, with Share, Directory and Random */
+  .nav-drawer-foot { flex:none; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; padding-top:14px; border-top:1px solid rgba(60,220,255,0.14); }
+  .nav-drawer-tool { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; min-height:60px; padding:8px 4px; color:#9fefffcc; background:none; border:0; border-radius:10px; font-family:ui-monospace,'JetBrains Mono',Consolas,monospace; font-size:12px; letter-spacing:.08em; text-transform:uppercase; text-decoration:none; cursor:pointer; transition:color .15s ease, background .15s ease; }
+  .nav-drawer-tool svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+  .nav-drawer-tool:focus-visible { outline:1px solid var(--accent); outline-offset:2px; }
+  .nav-copy-box { position:fixed; top:0; left:-9999px; opacity:0; }
   @media (hover:hover) and (pointer:fine) {
+    .nav-drawer-tool:hover { color:#eafeff; background:rgba(60,220,255,0.07); }
     .nav-drawer-close:hover { color:#eafeff; background:rgba(60,220,255,0.1); }
     .nav-drawer-links a:hover, .nav-drawer-cat:hover { color:#eafeff; background:rgba(60,220,255,0.07); }
     .nav-drawer-links a:hover .nav-drawer-arrow { opacity:1; transform:translateX(2px); }
