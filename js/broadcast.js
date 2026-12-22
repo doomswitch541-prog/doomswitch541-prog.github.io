@@ -92,11 +92,8 @@ const KZAP = {
     description: "Sacramento's listener-supported true-rock signal, mixing deep favorites with new music."
 };
 const FOUR_O_EPISODES = [
-    { date: '2026-12-17', shortDate: '12-17', url: '/music/broadcast/audio/4o-2026-12-17.m4a', cues: '/music/broadcast/audio/4o-2026-12-17-cues.json' },
-    { date: '2026-12-12', shortDate: '12-12', url: '/music/broadcast/audio/4o-2026-12-12.m4a', cues: '/music/broadcast/audio/4o-2026-12-12-cues.json' },
-    { date: '2026-12-09', shortDate: '12-09', url: '/music/broadcast/audio/4o-2026-12-09.m4a', cues: '/music/broadcast/audio/4o-2026-12-09-cues.json' },
-    { date: '2026-11-27', shortDate: '11-27', url: '/music/broadcast/audio/4o-2026-11-27.m4a', cues: '/music/broadcast/audio/4o-2026-11-27-cues.json' },
-    { date: '2026-11-25', shortDate: '11-25', url: '/music/broadcast/audio/4o-2026-11-25.m4a', cues: '/music/broadcast/audio/4o-2026-11-25-cues.json' }
+    { date: '2026-12-21', shortDate: '12-21', url: '/music/broadcast/audio/4o-2026-12-21.m4a', cues: '/music/broadcast/audio/4o-2026-12-21-cues.json' },
+    { date: '2026-12-17', shortDate: '12-17', url: '/music/broadcast/audio/4o-2026-12-17.m4a', cues: '/music/broadcast/audio/4o-2026-12-17-cues.json' }
 ];
 const RESONANCE_HOUR_STATIONS = FOUR_O_EPISODES.map((ep, idx) => ({
     stationuuid: idx === 0 ? 'official-4o-podcast' : `official-4o-podcast-${ep.date}`,
